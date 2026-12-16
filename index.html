@@ -45,14 +45,13 @@ const cardHtml = (c, cls = "", stats = false, hl = "") => c.image_url ? `
   </div>`;
 
 /* ---------------- Auth ---------------- */
-const mail = (u) => u.toLowerCase() + "@haafter.app";
 function renderAuth(msg = {}) {
   const su = S.mode === "signup";
   app.innerHTML = `
   <form id="f" class="${BOX} max-w-md mx-auto space-y-3">
     <h2 class="text-2xl font-bold">${su ? "יצירת שחקן" : "כניסה"}</h2>
     ${su ? `<input id="n" class="${INPUT}" placeholder="שם כללי (איך יקראו לך)" maxlength="20">` : ""}
-    <input id="u" dir="ltr" class="${INPUT} text-left" placeholder="שם משתמש (אנגלית/מספרים)" maxlength="20" autocomplete="username" required>
+    <input id="e" type="email" dir="ltr" class="${INPUT} text-left" placeholder="אימייל" autocomplete="email" required>
     <input id="p" type="password" dir="ltr" class="${INPUT} text-left" placeholder="סיסמה" autocomplete="${su ? "new-password" : "current-password"}" required>
     ${msg.err ? `<p class="rounded-xl bg-red-500/15 text-red-300 px-4 py-3 text-sm">${esc(msg.err)}</p>` : ""}
     <button id="go" class="${BTN} w-full">${su ? "הרשמה" : "כניסה"}</button>
@@ -61,17 +60,17 @@ function renderAuth(msg = {}) {
   $("sw").onclick = () => { S.mode = su ? "login" : "signup"; renderAuth(); };
   $("f").onsubmit = async (ev) => {
     ev.preventDefault();
-    const u = $("u").value.trim(), password = $("p").value, name = su ? $("n").value.trim() : "";
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) return renderAuth({ err: "שם משתמש: 3-20 תווים באנגלית/מספרים/קו תחתון." });
+    const email = $("e").value.trim(), password = $("p").value, name = su ? $("n").value.trim() : "";
+    if (!email.includes("@")) return renderAuth({ err: "הכניסו כתובת אימייל תקינה." });
     if (su && name.length < 2) return renderAuth({ err: "הכניסו שם כללי." });
     if (password.length < 6) return renderAuth({ err: "הסיסמה: לפחות 6 תווים." });
     $("go").disabled = true; $("go").textContent = "רגע...";
     if (su) {
-      const { error } = await sb.auth.signUp({ email: mail(u), password, options: { data: { username: name } } });
-      if (error) return renderAuth({ err: error.message.toLowerCase().includes("registered") ? "שם המשתמש תפוס." : error.message });
+      const { error } = await sb.auth.signUp({ email, password, options: { data: { username: name } } });
+      if (error) return renderAuth({ err: error.message.toLowerCase().includes("registered") ? "האימייל כבר רשום." : error.message });
     } else {
-      const { error } = await sb.auth.signInWithPassword({ email: mail(u), password });
-      if (error) renderAuth({ err: "שם משתמש או סיסמה שגויים." });
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) renderAuth({ err: "אימייל או סיסמה שגויים." });
     }
   };
 }
