@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>האפטר 🃏</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-emerald-950 text-white">
+<main class="mx-auto w-full max-w-3xl px-4 py-6">
+  <h1 class="text-center text-4xl font-black text-amber-300 mb-6">האפטר 🃏</h1>
+  <div id="app" class="text-center text-white/50">טוענים...</div>
+</main>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const sb = createClient("https://lcgnnxlfoykvwoohqmkr.supabase.co", "sb_publishable_7-CRt4Ur8FTUqTTZgT-tYw_0OVLWKTE");
+
+const $ = (id) => document.getElementById(id);
+const app = $("app");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+const showOvr = (o) => (o === 0 ? "00" : String(o));
+const CAT = { height: "גובה", aura: "אורה", smarts: "שכל", humor: "הומור" };
+const RC = { silver: "from-slate-200 to-slate-400 text-slate-900", gold: "from-amber-200 to-amber-500 text-amber-950", special: "from-fuchsia-400 to-indigo-600 text-white" };
+const RN = { silver: "כסף", gold: "זהב", special: "מיוחד" };
+const BOX = "rounded-3xl bg-emerald-900/60 border border-white/10 p-5 text-right";
+const INPUT = "w-full rounded-xl bg-emerald-950 border border-white/10 px-4 py-3 outline-none focus:border-amber-400";
+const BTN = "rounded-xl bg-amber-400 text-emerald-950 font-bold py-3 px-4 disabled:opacity-50";
+const PACKS = [
+  { id: "basic", name: "חבילה רגילה", cost: 100, note: "בעיקר כסף, סיכוי קטן לזהב" },
+  { id: "gold", name: "חבילת זהב", cost: 300, note: "סיכוי טוב לזהב, סיכוי קטן למיוחד" },
+  { id: "special", name: "חבילה מיוחדת", cost: 900, note: "זהב מובטח, 1 מתוך 5 למיוחד" },
+];
+
+const S = { tab: "play", uid: null, me: null, cards: [], owned: new Map(), admin: false, sits: [], battle: null, pack: null, mode: "login" };
+
+const STAT = { height: "גובה", aura: "אורה", smarts: "שכל", humor: "הומור" };
+const cardHtml = (c, cls = "", stats = false, hl = "") => c.image_url ? `
+  <div class="${cls}"><img src="${esc(c.image_url)}" alt="${esc(c.name)}" class="w-full rounded-xl shadow-lg" loading="lazy">${hl ? `<div class="text-center text-xs font-black text-amber-300 mt-1">${STAT[hl]} ${c[hl] ?? 0}</div>` : ""}</div>` : `
+  <div class="rounded-xl bg-gradient-to-b ${RC[c.rarity] || RC.silver} p-2 text-center ${cls}">
+    <div class="flex justify-between items-center"><span class="font-black text-lg leading-none">${showOvr(c.ovr)}</span><span class="text-[10px] opacity-70">${RN[c.rarity] || ""}</span></div>
+    <div class="aspect-[3/4] rounded-lg bg-black/20 overflow-hidden my-1">${c.image_url ? `<img src="${esc(c.image_url)}" class="w-full h-full object-cover" loading="lazy">` : `<div class="h-full flex items-center justify-center text-4xl opacity-30">🃏</div>`}</div>
+    <div class="text-xs font-bold truncate">${esc(c.name)}</div>
+    ${c.settlement ? `<div class="text-[10px] opacity-70 truncate">${esc(c.settlement)}</div>` : ""}
+    ${stats ? `<div class="grid grid-cols-4 gap-0.5 text-[10px] mt-1">${Object.keys(STAT).map((k) => `<span class="rounded ${k === hl ? "bg-black/40 text-amber-300 font-black" : "bg-black/15"} py-0.5">${STAT[k]}<br>${c[k] ?? 0}</span>`).join("")}</div>` : ""}
+  </div>`;
+
+/* ---------------- Auth ---------------- */
+const mail = (u) => u.toLowerCase() + "@haafter.app";
+function renderAuth(msg = {}) {
+  const su = S.mode === "signup";
+  app.innerHTML = `
+  <form id="f" class="${BOX} max-w-md mx-auto space-y-3">
+    <h2 class="text-2xl font-bold">${su ? "יצירת שחקן" : "כניסה"}</h2>
+    ${su ? `<input id="n" class="${INPUT}" placeholder="שם כללי (איך יקראו לך)" maxlength="20">` : ""}
+    <input id="u" dir="ltr" class="${INPUT} text-left" placeholder="שם משתמש (אנגלית/מספרים)" maxlength="20" autocomplete="username" required>
+    <input id="p" type="password" dir="ltr" class="${INPUT} text-left" placeholder="סיסמה" autocomplete="${su ? "new-password" : "current-password"}" required>
+    ${msg.err ? `<p class="rounded-xl bg-red-500/15 text-red-300 px-4 py-3 text-sm">${esc(msg.err)}</p>` : ""}
+    <button id="go" class="${BTN} w-full">${su ? "הרשמה" : "כניסה"}</button>
+    <button id="sw" type="button" class="w-full text-sm text-amber-300 hover:underline">${su ? "כבר יש שחקן? כניסה" : "שחקן חדש? הרשמה"}</button>
+  </form>`;
+  $("sw").onclick = () => { S.mode = su ? "login" : "signup"; renderAuth(); };
+  $("f").onsubmit = async (ev) => {
+    ev.preventDefault();
+    const u = $("u").value.trim(), password = $("p").value, name = su ? $("n").value.trim() : "";
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(u)) return renderAuth({ err: "שם משתמש: 3-20 תווים באנגלית/מספרים/קו תחתון." });
+    if (su && name.length < 2) return renderAuth({ err: "הכניסו שם כללי." });
+    if (password.length < 6) return renderAuth({ err: "הסיסמה: לפחות 6 תווים." });
+    $("go").disabled = true; $("go").textContent = "רגע...";
+    if (su) {
+      const { error } = await sb.auth.signUp({ email: mail(u), password, options: { data: { username: name } } });
+      if (error) return renderAuth({ err: error.message.toLowerCase().includes("registered") ? "שם המשתמש תפוס." : error.message });
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email: mail(u), password });
+      if (error) renderAuth({ err: "שם משתמש או סיסמה שגויים." });
+    }
+  };
+}
+
+/* ---------------- Data ---------------- */
+async function load() {
+  await sb.rpc("starter_pack");
+  const [p, c, u, a, s] = await Promise.all([
+    sb.from("profiles").select("username, after_coins, after_trophies").eq("id", S.uid).single(),
+    sb.from("cards").select("*").order("ovr", { ascending: false }),
+    sb.from("user_cards").select("card_id, quantity").eq("user_id", S.uid),
+    sb.rpc("is_admin"),
+    sb.from("situations").select("*"),
+  ]);
+  S.me = p.data; S.cards = c.data || []; S.admin = a.data === true; S.sits = s.data || [];
+  S.owned = new Map((u.data || []).map((r) => [r.card_id, r.quantity]));
+}
+const myCards = () => S.cards.filter((c) => S.owned.has(c.id));
+
+/* ---------------- Shell ---------------- */
+function render() {
+  const tabs = [["play", "⚔️ קרב"], ["packs", "🎁 חבילות"], ["coll", "🃏 אוסף"], ...(S.admin ? [["admin", "🛠 ניהול"]] : [])];
+  app.className = "text-right";
+  app.innerHTML = `
+  <div class="${BOX} mb-4 flex items-center justify-between gap-3">
+    <div><div class="text-xs text-white/50">שלום</div><div class="text-xl font-bold">${esc(S.me?.username)}</div></div>
+    <div class="flex gap-4 text-center"><div><div class="text-xl font-bold text-amber-300">🪙 ${S.me?.after_coins ?? 0}</div></div><div><div class="text-xl font-bold text-amber-300">🏆 ${S.me?.after_trophies ?? 0}</div></div></div>
+    <button data-a="out" class="text-sm border border-white/20 rounded-xl px-3 py-2 hover:bg-white/10">התנתקות</button>
+  </div>
+  <div class="flex gap-2 mb-4 overflow-x-auto">${tabs.map(([k, l]) => `<button data-a="tab" data-v="${k}" class="whitespace-nowrap rounded-xl px-4 py-2 font-bold ${S.tab === k ? "bg-amber-400 text-emerald-950" : "bg-emerald-900/60 border border-white/10"}">${l}</button>`).join("")}</div>
+  <div id="view" class="${BOX}"></div>`;
+  ({ play: viewPlay, packs: viewPacks, coll: viewColl, admin: viewAdmin })[S.tab]();
+}
+
+/* ---------------- Collection ---------------- */
+function viewColl() {
+  $("view").innerHTML = `
+    <h2 class="text-xl font-bold mb-1">האוסף שלי</h2>
+    <p class="text-sm text-white/50 mb-4">${S.owned.size} מתוך ${S.cards.length} קלפים</p>
+    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+      ${S.cards.map((c) => S.owned.has(c.id) ? cardHtml(c) : `<div class="rounded-xl bg-black/30 border border-white/10 aspect-[3/4.4] flex items-center justify-center text-3xl text-white/20">?</div>`).join("")}
+    </div>`;
+}
+
+/* ---------------- Packs ---------------- */
+function viewPacks() {
+  const r = S.pack;
+  $("view").innerHTML = `
+    <h2 class="text-xl font-bold mb-3">חבילות</h2>
+    <div class="space-y-2">${PACKS.map((p) => `
+      <div class="flex items-center justify-between gap-3 rounded-2xl bg-emerald-950 p-4">
+        <div><div class="font-bold">${p.name}</div><div class="text-xs text-white/50">${p.note}</div></div>
+        <button data-a="buy" data-v="${p.id}" class="${BTN}" ${S.me.after_coins < p.cost ? "disabled" : ""}>🪙 ${p.cost}</button>
+      </div>`).join("")}</div>
+    <p class="text-xs text-white/40 mt-3">כפילות מומרת למטבעות: כסף 30, זהב 100, מיוחד 400.</p>
+    ${r ? `<div class="mt-5 text-center"><div class="text-amber-300 font-bold mb-2">${r.dup ? `כפילות! קיבלתם ${r.refund} 🪙` : "קלף חדש! 🎉"}</div><div class="w-36 mx-auto">${cardHtml(r.card)}</div></div>` : ""}`;
+}
+
+/* ---------------- Battle ---------------- */
+function pickSituations() {
+  const pool = S.sits.filter((s) => CAT[s.category]);
+  const cats = Object.keys(CAT).sort(() => Math.random() - 0.5);
+  cats.push(cats[Math.floor(Math.random() * 4)]); // 5 סיבובים, כל קטגוריה לפחות פעם
+  const used = new Set();
+  return cats.sort(() => Math.random() - 0.5).map((cat) => {
+    const opts = pool.filter((s) => s.category === cat && !used.has(s.id));
+    if (!opts.length) return { category: cat, title: `סיבוב ${CAT[cat]}`, description: "מי חזק יותר בקטגוריה הזאת?" };
+    const x = opts[Math.floor(Math.random() * opts.length)]; used.add(x.id); return x;
+  });
+}
+function viewPlay() {
+  const b = S.battle, mine = myCards();
+  if (!b) {
+    $("view").innerHTML = `
+      <h2 class="text-xl font-bold mb-1">קרב מול בוט</h2>
+      <p class="text-sm text-white/60 mb-4">5 סיבובים. בכל סיבוב יש סיטואציה בקטגוריה אחת, בוחרים קלף (כל קלף פעם אחת) והחזק יותר בקטגוריה מנצח. ניצחון +10 🏆, הפסד -8 🏆.</p>
+      ${mine.length < 5 ? `<p class="text-red-300 text-sm">צריך לפחות 5 קלפים שונים. קנו חבילות!</p>` : `<button data-a="start" class="${BTN} w-full">התחל קרב</button>`}
+      ${S.cards.length === 0 ? `<p class="text-amber-200 text-sm mt-3">טבלת cards ריקה.</p>` : ""}`;
+    return;
+  }
+  if (b.done) {
+    $("view").innerHTML = `<div class="text-center space-y-3"><div class="text-6xl">${b.won ? "🏆" : "💀"}</div>
+      <h2 class="text-2xl font-bold">${b.won ? "ניצחון!" : "הפסד"}</h2>
+      <p class="text-white/70">${b.score[0]} : ${b.score[1]} — ${b.won ? "+10 🏆 +40 🪙" : "-8 🏆 +10 🪙"}</p>
+      <button data-a="again" class="${BTN} w-full">חזרה</button></div>`;
+    return;
+  }
+  const s = b.sits[b.round], r = b.rev;
+  const head = `<div class="flex justify-between text-sm text-white/60 mb-2"><span>סיבוב ${b.round + 1}/5</span><span>אתם ${b.score[0]} : ${b.score[1]} בוט</span></div>
+    <div class="rounded-2xl bg-emerald-950 border border-amber-400/30 p-4 mb-4 text-center">
+      <div class="inline-block rounded-full bg-amber-400 text-emerald-950 text-xs font-black px-3 py-0.5 mb-1">${CAT[s.category]}</div>
+      <div class="font-bold text-lg">${esc(s.title)}</div>
+      <div class="text-sm text-white/70">${esc(s.description)}</div></div>`;
+  if (r) {
+    const w = r.m > r.o ? "לקחתם את הסיבוב! ✅" : r.m < r.o ? "הבוט לקח את הסיבוב ❌" : "תיקו, אף אחד לא מקבל נקודה";
+    $("view").innerHTML = head + `<div class="grid grid-cols-2 gap-3">
+      <div><div class="text-center text-xs mb-1">אתם</div>${cardHtml(r.me, "", true, s.category)}</div>
+      <div><div class="text-center text-xs mb-1">בוט</div>${cardHtml(r.bot, "", true, s.category)}</div></div>
+      <div class="text-center font-black text-3xl my-3">${r.m} : ${r.o}</div>
+      <div class="text-center font-bold mb-3">${w}</div>
+      <button data-a="next" class="${BTN} w-full">${b.round >= 4 ? "לתוצאה" : "לסיבוב הבא"}</button>`;
+    return;
+  }
+  $("view").innerHTML = head + `<p class="text-center text-sm text-white/50 mb-2">בחרו קלף. ההדגשה היא ${CAT[s.category]}:</p>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      ${mine.map((c) => b.used.has(c.id) ? `<div class="opacity-25 pointer-events-none">${cardHtml(c, "", true)}</div>` : `<button data-a="play" data-v="${c.id}" class="active:scale-95 transition">${cardHtml(c, "", true, s.category)}</button>`).join("")}
+    </div>`;
+}
+function playCard(id) {
+  const b = S.battle; if (!b || b.done || b.rev) return;
+  const s = b.sits[b.round], me = S.cards.find((c) => String(c.id) === String(id));
+  const bot = S.cards[Math.floor(Math.random() * S.cards.length)];
+  const m = me[s.category] ?? 0, o = bot[s.category] ?? 0;
+  b.used.add(me.id); b.rev = { me, bot, m, o };
+  if (m > o) b.score[0]++; else if (m < o) b.score[1]++;
+  viewPlay();
+}
+async function nextRound() {
+  const b = S.battle; b.rev = null; b.round++;
+  if (b.round < 5) return viewPlay();
+  b.done = true; b.won = b.score[0] > b.score[1];
+  await sb.rpc("finish_match", { p_won: b.won });
+  const { data } = await sb.from("profiles").select("username, after_coins, after_trophies").eq("id", S.uid).single();
+  S.me = data; render();
+}
+
+/* ---------------- Admin ---------------- */
+function viewAdmin() {
+  $("view").innerHTML = `
+    <h2 class="text-xl font-bold mb-2">העלאת תמונות לקלפים</h2>
+    <label class="block rounded-xl bg-amber-400 text-emerald-950 font-bold text-center py-3 mb-2 cursor-pointer">העלאה מרוכזת של כל התמונות<input type="file" accept="image/*" multiple data-bulk="1" class="hidden"></label>
+    <p class="text-xs text-white/50 mb-1">בחרו את כל הקבצים יחד. ההתאמה לקלף נעשית לפי שם הקובץ.</p>
+    <pre id="bulklog" class="text-xs text-white/70 whitespace-pre-wrap mb-3"></pre>
+    <div class="space-y-2">${S.cards.map((c) => `
+      <div class="flex items-center gap-3 rounded-xl bg-emerald-950 p-2">
+        <div class="w-12 h-16 rounded bg-black/30 overflow-hidden shrink-0">${c.image_url ? `<img src="${esc(c.image_url)}" class="w-full h-full object-cover">` : ""}</div>
+        <div class="flex-1 min-w-0"><div class="font-bold truncate">${esc(c.name)}</div><div class="text-xs text-white/50">${RN[c.rarity] || ""} · OVR ${showOvr(c.ovr)}</div></div>
+        <label class="text-xs rounded-lg border border-white/20 px-3 py-2 cursor-pointer hover:bg-white/10">העלאה<input type="file" accept="image/*" data-up="${c.id}" class="hidden"></label>
+      </div>`).join("")}</div>`;
+}
+async function upload(input) {
+  const f = input.files[0]; if (!f) return;
+  const id = input.dataset.up, ext = (f.name.split(".").pop() || "png").toLowerCase();
+  const path = `${id}.${ext}`;
+  const { error } = await sb.storage.from("card-images").upload(path, f, { upsert: true, contentType: f.type });
+  if (error) return alert("שגיאת העלאה: " + error.message);
+  const url = sb.storage.from("card-images").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+  const { error: e2 } = await sb.from("cards").update({ image_url: url }).eq("id", id);
+  if (e2) return alert("שגיאת עדכון: " + e2.message);
+  S.cards.find((c) => String(c.id) === id).image_url = url;
+  viewAdmin();
+}
+
+const nz = (t) => t.replace(/\.[^.]+$/, "").replace(/\(\d+\)\s*$/, "").replace(/[^\u05D0-\u05EA]/g, "");
+const ALIAS = { "טל": "טלגזית", "דויץ": "עידוד", "ירדן": "ירדןאב", "עילי": "עיליי", "דובובי": "שדובובי", "בןדוב": "בןדובעתי" };
+async function bulk(input) {
+  const log = $("bulklog"); let ok = 0;
+  for (const f of input.files) {
+    const k = nz(f.name), key = ALIAS[k] || k;
+    const c = S.cards.find((x) => nz(x.name) === key);
+    if (!c) { log.textContent += `❌ ${f.name}: לא נמצא קלף מתאים\n`; continue; }
+    const ext = (f.name.split(".").pop() || "png").toLowerCase(), path = `${c.id}.${ext}`;
+    const up = await sb.storage.from("card-images").upload(path, f, { upsert: true, contentType: f.type });
+    if (up.error) { log.textContent += `❌ ${f.name}: ${up.error.message}\n`; continue; }
+    const url = sb.storage.from("card-images").getPublicUrl(path).data.publicUrl + "?v=" + Date.now();
+    const u2 = await sb.from("cards").update({ image_url: url }).eq("id", c.id);
+    if (u2.error) { log.textContent += `❌ ${f.name}: ${u2.error.message}\n`; continue; }
+    c.image_url = url; ok++; log.textContent += `✅ ${f.name} ← ${c.name}\n`;
+  }
+  log.textContent += `\nהועלו ${ok} מתוך ${input.files.length}`;
+}
+
+/* ---------------- Events ---------------- */
+const ACT = {
+  out: () => sb.auth.signOut(),
+  tab: (v) => { S.tab = v; S.pack = null; render(); },
+  start: () => { S.battle = { sits: pickSituations(), round: 0, score: [0, 0], used: new Set(), rev: null }; viewPlay(); },
+  again: () => { S.battle = null; render(); },
+  play: (v) => playCard(v),
+  next: () => nextRound(),
+  buy: async (v) => {
+    const { data, error } = await sb.rpc("buy_pack", { p_tier: v });
+    if (error) return alert("הקנייה נכשלה: " + error.message);
+    await load();
+    S.pack = { ...data, card: S.cards.find((c) => c.id === data.card_id) };
+    render();
+  },
+};
+app.addEventListener("click", (e) => { const t = e.target.closest("[data-a]"); if (t) ACT[t.dataset.a](t.dataset.v); });
+app.addEventListener("change", (e) => { if (e.target.dataset.bulk) bulk(e.target); else if (e.target.dataset.up) upload(e.target); });
+
+sb.auth.onAuthStateChange(async (_ev, session) => {
+  if (!session) { S.uid = null; S.battle = null; return renderAuth(); }
+  if (S.uid === session.user.id) return;
+  S.uid = session.user.id;
+  await load();
+  render();
+});
+</script>
+</body>
+</html>
