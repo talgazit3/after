@@ -1,1427 +1,268 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>האפטר (Haafter) — משחק הקלפים</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --bg: #0b0d17;
-      --bg-elev: #14182a;
-      --bg-card: #1a2038;
-      --border: rgba(255, 255, 255, 0.1);
-      --text: #f3f5fc;
-      --muted: #98a2c0;
-      --accent: #7c5cff;
-      --accent-2: #00d4ff;
-      --gold: #f5c542;
-      --silver: #b9c4dc;
-      --special: #ff4fd8;
-      --success: #2ee59d;
-      --danger: #ff5570;
-      --radius: 16px;
-      --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: radial-gradient(circle at 20% 0%, #1c1940 0%, var(--bg) 50%);
-      color: var(--text);
-      font-family: 'Rubik', system-ui, -apple-system, sans-serif;
-      min-height: 100vh;
-      overflow-x: hidden;
-    }
-
-    button, input, select { font-family: inherit; }
-
-    /* Top Header */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 12px 16px;
-      background: rgba(11, 13, 23, 0.88);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 900;
-      font-size: 1.25rem;
-      letter-spacing: -0.5px;
-      background: linear-gradient(90deg, #fff, var(--accent-2));
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .brand-badge {
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 99px;
-      background: rgba(124, 92, 255, 0.25);
-      border: 1px solid rgba(124, 92, 255, 0.5);
-      color: #d8ceff;
-      -webkit-text-fill-color: #d8ceff;
-    }
-    .stats-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 6px 11px;
-      border-radius: 99px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      font-weight: 700;
-      font-size: 0.85rem;
-      white-space: nowrap;
-    }
-    .pill.coins { color: var(--gold); }
-    .pill.trophies { color: #ffad42; }
-
-    /* Main Layout */
-    .app-container {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 16px 14px 92px;
-    }
-    .section { display: none; animation: fadeIn 0.25s ease; }
-    .section.active { display: block; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    h2.page-title {
-      margin: 0 0 6px;
-      font-size: 1.45rem;
-      font-weight: 800;
-    }
-    p.page-sub {
-      margin: 0 0 16px;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    /* Bottom Nav */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 60;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      background: rgba(14, 17, 30, 0.95);
-      backdrop-filter: blur(14px);
-      border-top: 1px solid var(--border);
-      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
-    }
-    .nav-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 3px;
-      padding: 7px 4px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 0.72rem;
-      font-weight: 600;
-      border-radius: 12px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .nav-btn .ico { font-size: 1.2rem; line-height: 1; }
-    .nav-btn.active {
-      color: #fff;
-      background: rgba(124, 92, 255, 0.2);
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      font-weight: 700;
-      font-size: 0.95rem;
-      cursor: pointer;
-      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), #5637e8);
-      color: #fff;
-      box-shadow: 0 6px 20px rgba(124, 92, 255, 0.35);
-    }
-    .btn-secondary {
-      background: var(--bg-elev);
-      border-color: var(--border);
-      color: var(--text);
-    }
-    .btn-gold {
-      background: linear-gradient(135deg, #f5c542, #e09c19);
-      color: #1a1200;
-    }
-    .btn-danger {
-      background: rgba(255, 85, 112, 0.18);
-      border-color: rgba(255, 85, 112, 0.4);
-      color: #ff9eb0;
-    }
-
-    /* Panels */
-    .panel {
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow);
-    }
-
-    /* Card Grid & 3D Tilt Card */
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 12px;
-    }
-    @media (min-width: 720px) {
-      .cards-grid {
-        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-        gap: 16px;
-      }
-    }
-
-    .card-3d-wrap {
-      perspective: 900px;
-    }
-    .game-card {
-      position: relative;
-      border-radius: 16px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-      border: 2px solid var(--border);
-      background: linear-gradient(160deg, #222947, #111525);
-      transform-style: preserve-3d;
-      transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      cursor: pointer;
-      user-select: none;
-      overflow: hidden;
-    }
-    .game-card.rarity-silver {
-      border-color: #96a4c2;
-      background: linear-gradient(160deg, #2c344a, #151924);
-    }
-    .game-card.rarity-gold {
-      border-color: var(--gold);
-      background: linear-gradient(160deg, #423310, #19150b);
-      box-shadow: 0 0 18px rgba(245, 197, 66, 0.2);
-    }
-    .game-card.rarity-special {
-      border-color: var(--special);
-      background: linear-gradient(160deg, #421445, #141936);
-      box-shadow: 0 0 22px rgba(255, 79, 216, 0.28);
-    }
-    .game-card.selected {
-      outline: 3px solid var(--accent-2);
-      outline-offset: 2px;
-      transform: translateY(-4px);
-    }
-    .game-card.locked {
-      opacity: 0.42;
-      filter: grayscale(0.8);
-    }
-    .game-card.used {
-      opacity: 0.35;
-      pointer-events: none;
-    }
-
-    .card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-weight: 800;
-    }
-    .card-ovr {
-      font-size: 1.3rem;
-      line-height: 1;
-      font-weight: 900;
-    }
-    .rarity-silver .card-ovr { color: #d5deef; }
-    .rarity-gold .card-ovr { color: var(--gold); }
-    .rarity-special .card-ovr { color: #ff8de6; }
-    .card-rarity-tag {
-      font-size: 0.65rem;
-      padding: 2px 6px;
-      border-radius: 99px;
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-    }
-    .card-img-box {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      border-radius: 12px;
-      overflow: hidden;
-      background: linear-gradient(135deg, #273055, #12172a);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .card-img-box img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-    .card-fallback {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 8px;
-      color: rgba(255,255,255,0.8);
-      font-weight: 800;
-      font-size: 1.1rem;
-    }
-    .card-fallback span.num {
-      font-size: 2rem;
-      opacity: 0.35;
-    }
-    .card-name {
-      font-weight: 800;
-      font-size: 0.95rem;
-      text-align: center;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .card-town {
-      font-size: 0.72rem;
-      color: var(--muted);
-      text-align: center;
-      margin-top: -5px;
-    }
-    .card-stats {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 4px;
-      font-size: 0.74rem;
-    }
-    .stat-box {
-      display: flex;
-      justify-content: space-between;
-      padding: 3px 6px;
-      border-radius: 7px;
-      background: rgba(0, 0, 0, 0.28);
-    }
-    .stat-box .lbl { color: var(--muted); }
-    .stat-box .val { font-weight: 800; color: #fff; }
-    .stat-box .val.zerozero { color: var(--special); }
-
-    /* Filters */
-    .filter-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-    .chip {
-      padding: 6px 12px;
-      border-radius: 99px;
-      border: 1px solid var(--border);
-      background: var(--bg-elev);
-      color: var(--muted);
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .chip.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    /* Packs */
-    .packs-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 14px;
-    }
-    .pack-card {
-      position: relative;
-      border-radius: 18px;
-      padding: 20px 16px;
-      text-align: center;
-      border: 1px solid var(--border);
-      background: linear-gradient(155deg, #1e2545, #101324);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-    .pack-icon {
-      font-size: 3rem;
-      filter: drop-shadow(0 6px 16px rgba(124,92,255,0.45));
-    }
-    .pack-title { font-size: 1.15rem; font-weight: 800; }
-    .pack-desc { font-size: 0.82rem; color: var(--muted); min-height: 36px; }
-
-    /* Trophy Road */
-    .trophy-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-    .milestone {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 13px 16px;
-      border-radius: 14px;
-      background: var(--bg-elev);
-      border: 1px solid var(--border);
-    }
-    .milestone.reached { border-color: rgba(46, 229, 157, 0.5); }
-    .milestone.claimed { opacity: 0.55; }
-    .ms-info { display: flex; align-items: center; gap: 12px; }
-    .ms-badge {
-      min-width: 58px;
-      text-align: center;
-      padding: 6px 8px;
-      border-radius: 10px;
-      background: rgba(255, 173, 66, 0.14);
-      color: #ffad42;
-      font-weight: 800;
-      font-size: 0.85rem;
-    }
-
-    /* Duel */
-    .duel-scenario {
-      padding: 18px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, rgba(124,92,255,0.22), rgba(0,212,255,0.12));
-      border: 1px solid rgba(124,92,255,0.45);
-      text-align: center;
-      margin-bottom: 14px;
-    }
-    .duel-timer {
-      font-size: 1.8rem;
-      font-weight: 900;
-      color: var(--accent-2);
-      margin-top: 6px;
-    }
-    .duel-arena {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr;
-      align-items: center;
-      gap: 10px;
-      margin: 14px 0;
-    }
-    .vs-badge {
-      font-weight: 900;
-      font-size: 1.2rem;
-      color: var(--gold);
-    }
-
-    /* Inputs & Toggles */
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      margin-bottom: 12px;
-    }
-    .field label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
-    .field input {
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #0d101d;
-      color: #fff;
-      font-size: 0.95rem;
-    }
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .toggle-row:last-child { border-bottom: none; }
-
-    /* Modal / Walkout Overlay */
-    .overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 100;
-      background: rgba(5, 7, 15, 0.94);
-      backdrop-filter: blur(10px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 18px;
-    }
-    .overlay.open { display: flex; }
-    .walkout-box {
-      width: 100%;
-      max-width: 390px;
-      background: linear-gradient(160deg, #1d2342, #0d101f);
-      border: 2px solid var(--accent);
-      border-radius: 22px;
-      padding: 22px 18px;
-      text-align: center;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
-      animation: popIn 0.3s ease;
-    }
-    @keyframes popIn {
-      from { opacity: 0; transform: scale(0.9); }
-      to { opacity: 1; transform: scale(1); }
-    }
-    .wo-step {
-      margin: 12px 0;
-      min-height: 220px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-    }
-    .wo-town {
-      font-size: 2rem;
-      font-weight: 900;
-      color: var(--accent-2);
-    }
-    .wo-stat-list {
-      width: 100%;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .wo-stat-item {
-      padding: 12px;
-      border-radius: 12px;
-      background: rgba(255,255,255,0.07);
-      border: 1px solid var(--border);
-      font-weight: 800;
-      animation: fadeIn 0.3s ease;
-    }
-    .dup-banner {
-      padding: 8px 12px;
-      border-radius: 10px;
-      background: rgba(245, 197, 66, 0.16);
-      border: 1px solid rgba(245, 197, 66, 0.45);
-      color: var(--gold);
-      font-weight: 700;
-      font-size: 0.85rem;
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 120;
-      background: #1f2744;
-      border: 1px solid var(--accent-2);
-      color: #fff;
-      padding: 10px 18px;
-      border-radius: 99px;
-      font-weight: 700;
-      font-size: 0.88rem;
-      box-shadow: var(--shadow);
-      display: none;
-    }
-    .toast.show { display: block; animation: fadeIn 0.2s ease; }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>האפטר</title>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--bg:#14101f;--panel:#201a33;--ink:#f6f1ff;--mut:#a79fc0;--pink:#ff4f8b;--gold:#ffc83d;--silver:#c9d1e0;--spec:#6cf0d3;--ok:#4ade80;--bad:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Rubik,system-ui,sans-serif}
+body{padding:env(safe-area-inset-top) 0 calc(70px + env(safe-area-inset-bottom));min-height:100vh;background:radial-gradient(120% 60% at 50% -10%,#3a2166 0,transparent 60%),var(--bg)}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:8px}
+h1{margin:0;font-weight:900;font-size:26px;letter-spacing:-.5px}
+.pill{background:var(--panel);border-radius:99px;padding:6px 12px;font-weight:600;font-size:14px}
+main{max-width:980px;margin:0 auto;padding:0 14px}
+h2{font-size:20px;margin:6px 0 12px}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:#0e0a18;border-top:1px solid #352b52;padding-bottom:env(safe-area-inset-bottom);z-index:20}
+nav button{flex:1;background:none;border:0;color:var(--mut);font:600 13px Rubik;padding:14px 2px;cursor:pointer}
+nav button.on{color:var(--pink);box-shadow:inset 0 3px 0 var(--pink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--spec);outline-offset:2px}
+.btn{background:var(--pink);color:#fff;border:0;border-radius:12px;padding:12px 18px;font:800 16px Rubik;cursor:pointer}
+.btn.alt{background:#3a2f5c}.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.box{background:var(--panel);border-radius:16px;padding:16px;margin-bottom:12px}
+input[type=text]{background:#120d1f;border:1px solid #4a3e72;color:var(--ink);border-radius:10px;padding:11px;font:600 18px Rubik;width:100%}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.card{position:relative;aspect-ratio:3/4.2;border-radius:14px;overflow:hidden;cursor:pointer;transform-style:preserve-3d;transition:transform .15s;border:3px solid var(--silver);background:linear-gradient(160deg,#e9eef7,#8c97ad);color:#161226;user-select:none}
+.card.gold{border-color:var(--gold);background:linear-gradient(160deg,#fff0b3,#c8921a)}
+.card.special{border-color:var(--spec);background:linear-gradient(160deg,#c8fff1,#7a3fd6);color:#0d0820}
+.card .img{position:absolute;inset:0 0 38% 0;background:#0003;display:flex;align-items:center;justify-content:center}
+.card .img img{width:100%;height:100%;object-fit:cover}
+.card .ovr{position:absolute;top:6px;right:8px;font-weight:900;font-size:24px;line-height:1;text-shadow:0 1px 0 #fff8;z-index:2}
+.card .nm{position:absolute;top:60%;inset-inline:0;text-align:center;font-weight:900;font-size:14px;padding:4px 4px 0}
+.card .vl{position:absolute;top:calc(60% + 26px);inset-inline:0;text-align:center;font-size:11px;font-weight:600;opacity:.75}
+.card .st{position:absolute;bottom:6px;inset-inline:6px;display:grid;grid-template-columns:repeat(4,1fr);gap:2px;text-align:center;font-size:10px;font-weight:600}
+.card .st b{display:block;font-size:16px;font-weight:900}
+.card.sel{outline:4px solid var(--pink);transform:translateY(-4px)}
+.card.used{filter:grayscale(1) brightness(.5);pointer-events:none}
+.card .x{position:absolute;bottom:50px;left:6px;background:#000a;color:#fff;border-radius:99px;padding:1px 7px;font-size:12px;font-weight:800}
+.num{font-size:44px;font-weight:900;color:#0006}
+.road{display:flex;flex-direction:column;gap:8px}
+.ms{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border-radius:12px;padding:12px 14px;border-inline-start:6px solid #4a3e72}
+.ms.ok{border-color:var(--ok)}.ms.can{border-color:var(--gold)}
+.over{position:fixed;inset:0;background:#0b0714f2;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;text-align:center}
+.over .card{width:min(62vw,260px);cursor:default}
+.big{font-size:34px;font-weight:900}
+.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+.timer{height:8px;background:#3a2f5c;border-radius:9px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--pink);width:100%}
+.sc{font-size:22px;font-weight:800;line-height:1.4}
+.code{font-size:44px;font-weight:900;letter-spacing:10px;direction:ltr}
+.vs{display:flex;justify-content:center;gap:14px;align-items:center}
+.vs .card{width:min(40vw,200px)}
+.sw{display:flex;align-items:center;gap:10px}
+.mut{color:var(--mut);font-size:14px}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:99px;font-weight:800;z-index:99}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-
-  <header class="topbar">
-    <div class="brand">
-      האפטר <span class="brand-badge">HAAFTER</span>
-    </div>
-    <div class="stats-bar">
-      <div class="pill coins" title="מאפ&quot;ט - מטבעות אפטר">🪙 <span id="hdrCoins">0</span></div>
-      <div class="pill trophies" title="גביעי אפטר">🏆 <span id="hdrTrophies">0</span></div>
-    </div>
-  </header>
-
-  <main class="app-container">
-
-    <!-- 1. DUEL TAB -->
-    <section id="tab-duel" class="section active">
-      <h2 class="page-title">דו-קרב בזמן אמת</h2>
-      <p class="page-sub">בחר 5 קלפים עיוורון (בלי לראות את הקטגוריות) — 3 ראונדים, נוסחה וקוביית מזל נסתרות.</p>
-
-      <div id="duelLobby" class="panel">
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:12px;">
-          <div>
-            <strong>חדר דו-קרב (Supabase Realtime / סימולציה מקומית)</strong>
-            <div style="font-size:0.8rem; color:var(--muted);" id="roomStatusText">מוכן ליצירת חדר או הצטרפות עם קוד.</div>
-          </div>
-          <div id="roomCodeBadge" class="pill" style="display:none; color:var(--accent-2); font-size:1rem;"></div>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-          <button class="btn btn-primary" onclick="createRoom()">צור חדר חדש</button>
-          <input id="joinCodeInput" type="text" maxlength="6" placeholder="קוד חדר (4-6 תווים)" style="padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0d101d; color:#fff; width:170px;" />
-          <button class="btn btn-secondary" onclick="joinRoom()">הצטרף לחדר</button>
-        </div>
-        <div style="font-size:0.8rem; color:var(--muted); margin-bottom:12px;">
-          סטטוס סגל: נבחרו <strong id="squadCount">0</strong> / 5 קלפים מהאוסף שלך.
-        </div>
-        <button id="startDuelBtn" class="btn btn-gold" onclick="startDuelMatch()" disabled>התחל דו-קרב (3 ראונדים)</button>
-      </div>
-
-      <div id="duelSquadPicker" class="panel">
-        <h3 style="margin:0 0 10px; font-size:1rem;">בחר חמישייה פותחת מהאוסף שלך:</h3>
-        <div id="squadGrid" class="cards-grid"></div>
-      </div>
-
-      <div id="duelMatch" style="display:none;">
-        <div class="duel-scenario">
-          <div style="font-size:0.8rem; color:var(--accent-2); font-weight:700;" id="roundIndicator">ראונד 1 מתוך 3</div>
-          <div style="font-size:1.15rem; font-weight:800; margin-top:4px;" id="scenarioText"></div>
-          <div class="duel-timer" id="duelTimer">20</div>
-          <div style="font-size:0.85rem; margin-top:4px; color:var(--muted);" id="duelScoreLine">אתה 0 — 0 יריב</div>
-        </div>
-
-        <div id="duelRevealBox" class="panel" style="display:none; text-align:center;">
-          <div class="duel-arena">
-            <div id="revealMyCard"></div>
-            <div class="vs-badge">VS</div>
-            <div id="revealOppCard"></div>
-          </div>
-          <div id="roundResultText" style="font-size:1.25rem; font-weight:900; margin:10px 0;"></div>
-          <button class="btn btn-primary" id="nextRoundBtn" onclick="proceedAfterRound()">המשך</button>
-        </div>
-
-        <div class="panel">
-          <div style="font-size:0.9rem; font-weight:700; margin-bottom:10px;">בחר קלף לראונד הנוכחי (לאחר סיום הטיימר ייבחר קלף אקראי):</div>
-          <div id="handGrid" class="cards-grid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. COLLECTION TAB -->
-    <section id="tab-collection" class="section">
-      <h2 class="page-title">האוסף שלי (<span id="ownedCount">0</span> / 31)</h2>
-      <p class="page-sub">לחץ/רחף מעל קלף לאפקט 3D. קלפים מיוחדים עם 00 מוצגים ליופי ונספרים כ-0 בחישוב.</p>
-      <div class="filter-row">
-        <button class="chip active" onclick="setCollectionFilter('all', this)">הכל (31)</button>
-        <button class="chip" onclick="setCollectionFilter('owned', this)">בבעלותי</button>
-        <button class="chip" onclick="setCollectionFilter('silver', this)">כסף</button>
-        <button class="chip" onclick="setCollectionFilter('gold', this)">זהב</button>
-        <button class="chip" onclick="setCollectionFilter('special', this)">מיוחד</button>
-      </div>
-      <div id="collectionGrid" class="cards-grid"></div>
-    </section>
-
-    <!-- 3. PACKS TAB -->
-    <section id="tab-packs" class="section">
-      <h2 class="page-title">חבילות קלפים</h2>
-      <p class="page-sub">בכל חבילה 3 קלפים עם אנימציית Walkout. כפילויות מומרות אוטומטית למאפ"ט לפי ה-OVR.</p>
-      <div id="packsGrid" class="packs-grid"></div>
-    </section>
-
-    <!-- 4. TROPHY ROAD TAB -->
-    <section id="tab-trophies" class="section">
-      <h2 class="page-title">ציר הגביעים</h2>
-      <p class="page-sub">ניצחון בדו-קרב: +10 גביעים | הפסד: -8 גביעים (מינימום 0). כל יעד נאסף פעם אחת בלבד.</p>
-      <div id="trophyRoadList" class="trophy-list"></div>
-    </section>
-
-    <!-- 5. SETTINGS TAB -->
-    <section id="tab-settings" class="section">
-      <h2 class="page-title">הגדרות וחיבור</h2>
-      <p class="page-sub">המשחק נשמר אוטומטית בדפדפן (localStorage) עם מזהה ייחודי. אפשר לחבר Supabase לסנכרון ודו-קרב.</p>
-
-      <div class="panel">
-        <div class="field">
-          <label for="playerNameInput">שם תצוגה קצר</label>
-          <input id="playerNameInput" type="text" maxlength="20" placeholder="השם שלך במשחק" onchange="saveProfileSettings()" />
-        </div>
-        <div style="font-size:0.78rem; color:var(--muted); margin-bottom:12px;">
-          מזהה משתמש (UUID): <code id="playerUuidLabel"></code>
-        </div>
-        <div class="toggle-row">
-          <div>
-            <strong>מצב "פאדיחות חריפות"</strong>
-            <div style="font-size:0.78rem; color:var(--muted);">מוסיף תרחישים חברתיים חריפים יותר (ללא 18+ או אלכוהול)</div>
-          </div>
-          <input id="spicyToggle" type="checkbox" style="width:20px; height:20px;" onchange="saveProfileSettings()" />
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3 style="margin:0 0 8px; font-size:1rem;">חיבור Supabase (אופציונלי — fallback ל-localStorage)</h3>
-        <div class="field">
-          <label for="sbUrlInput">SUPABASE_URL</label>
-          <input id="sbUrlInput" type="text" placeholder="https://xxxx.supabase.co" />
-        </div>
-        <div class="field">
-          <label for="sbKeyInput">SUPABASE_ANON_KEY</label>
-          <input id="sbKeyInput" type="password" placeholder="eyJ..." />
-        </div>
-        <button class="btn btn-secondary" onclick="saveSupabaseConfig()">שמור הגדרות Supabase</button>
-      </div>
-
-      <div class="panel">
-        <button class="btn btn-danger" onclick="resetGameData()">איפוס שמירה מקומית (התחלה מחדש)</button>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Bottom Navigation -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" onclick="switchTab('duel', this)"><span class="ico">⚔️</span>דו-קרב</button>
-    <button class="nav-btn" onclick="switchTab('collection', this)"><span class="ico">🃏</span>האוסף</button>
-    <button class="nav-btn" onclick="switchTab('packs', this)"><span class="ico">🎁</span>חבילות</button>
-    <button class="nav-btn" onclick="switchTab('trophies', this)"><span class="ico">🏆</span>גביעים</button>
-    <button class="nav-btn" onclick="switchTab('settings', this)"><span class="ico">⚙️</span>הגדרות</button>
-  </nav>
-
-  <!-- Walkout Modal -->
-  <div id="walkoutOverlay" class="overlay">
-    <div class="walkout-box">
-      <div style="font-size:0.85rem; color:var(--muted);" id="woProgress">קלף 1 מתוך 3</div>
-      <div class="wo-step" id="woContent"></div>
-      <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
-        <button class="btn btn-primary" id="woNextBtn" onclick="advanceWalkout()">הבא</button>
-        <button class="btn btn-secondary" onclick="closeWalkout()">דלג</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="toast" class="toast"></div>
-
-  <script>
-    // =========================================================
-    // 1. CONFIGURATION (Easy to edit)
-    // =========================================================
-    const SUPABASE_CONFIG = {
-      url: localStorage.getItem('haafter_sb_url') || '',
-      anonKey: localStorage.getItem('haafter_sb_key') || '',
-      bucket: 'card-images'
-    };
-
-    const PACKS_CONFIG = [
-      {
-        id: 'basic',
-        name: 'חבילת אפטר בסיסית',
-        icon: '📦',
-        price: 100,
-        desc: '3 קלפים עם סיכוי טוב לכסף והפתעות זהב.',
-        weights: { silver: 0.72, gold: 0.24, special: 0.04 }
-      },
-      {
-        id: 'pro',
-        name: 'חבילת זהב',
-        icon: '✨',
-        price: 300,
-        desc: '3 קלפים עם סיכוי גבוה לזהב וסיכוי מוגבר למיוחד.',
-        weights: { silver: 0.35, gold: 0.50, special: 0.15 }
-      },
-      {
-        id: 'vip',
-        name: 'חבילת VIP האפטר',
-        icon: '👑',
-        price: 900,
-        desc: '3 קלפים נדירים — סיכוי מקסימלי לקלפים מיוחדים.',
-        weights: { silver: 0.10, gold: 0.50, special: 0.40 }
-      }
-    ];
-
-    const TROPHY_MILESTONES = [
-      { trophies: 20, reward: 50 },
-      { trophies: 50, reward: 100 },
-      { trophies: 90, reward: 150 },
-      { trophies: 130, reward: 200 },
-      { trophies: 180, reward: 300 },
-      { trophies: 240, reward: 400 },
-      { trophies: 300, reward: 800 },
-      { trophies: 360, reward: 1000 }
-    ];
-
-    // Dynamic duplicate refund by OVR (replaces fixed 30/100/400)
-    function getDuplicateValue(ovr) {
-      if (ovr <= 84) return 28;
-      if (ovr === 85) return 38;
-      if (ovr === 86) return 50;
-      if (ovr === 87) return 75;
-      if (ovr === 88) return 105;
-      if (ovr === 89) return 150;
-      if (ovr === 90) return 210;
-      if (ovr === 91) return 280;
-      return 350 + (ovr - 92) * 50;
-    }
-
-    // Explicit card_id -> image filename mapping (resolves collisions & special chars)
-    const CARD_IMAGE_MAP = {
-      'aviyah_barber': 'אביה ברבר.png',
-      'aviyah': 'אביה.png',
-      'asif': 'אסיף.png',
-      'ben_dov': 'בן דוב.png',
-      'jordi': "ג'ורדי.png",
-      'golani': 'גולני.png',
-      'dj_harva': "דיג'יי חרבה.png",
-      'vardi_bros': 'האחים ורדי.png',
-      'hamehamer': 'המהמר.png',
-      'yahli_scooter': 'הקולנועית של יהלי.png',
-      'tal_vardi': 'טל ורדי.png',
-      'yehoshua': 'יהושע.png',
-      'yahli': 'יהלי.png',
-      'yoav': 'יואב.jpeg',
-      'yuvi': 'יובי.png',
-      'yanai': 'ינאי.png',
-      'yarden_ab': 'ירדן.png',
-      'lavi': 'לביא.png',
-      'lerner': 'לרנר.png',
-      'mandel': 'מנדל.png',
-      'oz': 'עוז.png',
-      'ofri_vardi': 'עופרי ורדי.png',
-      'ilay': 'עילי.jpeg',
-      'amit': 'עמית.png',
-      'keren_tzur': 'קרן צור.jpeg',
-      'rani': 'רני.jpeg',
-      'unger': 'אונגר (1).png',
-      'arbel': 'ארבל (1).png',
-      'sh_dubovi': 'דובובי (1).png',
-      'ido_d': 'דויץ (1).png',
-      'tal_gazit': 'טל.png'
-    };
-
-    // 31 Cards Database (placeholder stats ready to edit)
-    const CARDS_DB = [
-      { id: 'aviyah_barber', name: 'אביה ברבר', town: 'נהלל', rarity: 'gold', ovr: 88, stats: { h: 86, aura: 90, iq: 87, humor: 89 } },
-      { id: 'aviyah', name: 'אביה', town: 'אלוני אבא', rarity: 'silver', ovr: 85, stats: { h: 83, aura: 86, iq: 85, humor: 86 } },
-      { id: 'asif', name: 'אסיף', town: 'כפר יהושע', rarity: 'silver', ovr: 84, stats: { h: 82, aura: 85, iq: 84, humor: 85 } },
-      { id: 'ben_dov', name: 'בן דוב (עתי)', town: 'אלונים', rarity: 'gold', ovr: 87, stats: { h: 88, aura: 86, iq: 87, humor: 87 } },
-      { id: 'jordi', name: "ג'ורדי", town: 'גבעת אלה', rarity: 'special', ovr: 91, stats: { h: 89, aura: 95, iq: 90, humor: 90 } },
-      { id: 'golani', name: 'גולני', town: 'צבעון', rarity: 'gold', ovr: 88, stats: { h: 90, aura: 87, iq: 86, humor: 89 } },
-      { id: 'dj_harva', name: "דיג'יי חרבה", town: 'נהלל', rarity: 'special', ovr: 92, stats: { h: '00', aura: 96, iq: 88, humor: 94 } },
-      { id: 'vardi_bros', name: 'האחים ורדי', town: 'כפר יהושע', rarity: 'special', ovr: 90, stats: { h: 88, aura: 92, iq: 89, humor: 91 } },
-      { id: 'hamehamer', name: 'המהמר', town: 'אלונים', rarity: 'special', ovr: 91, stats: { h: 85, aura: '00', iq: 94, humor: 92 } },
-      { id: 'yahli_scooter', name: 'הקולנועית של יהלי', town: 'אלוני אבא', rarity: 'special', ovr: 90, stats: { h: '00', aura: 95, iq: 80, humor: 96 } },
-      { id: 'tal_vardi', name: 'טל ורדי', town: 'כפר יהושע', rarity: 'silver', ovr: 85, stats: { h: 84, aura: 86, iq: 85, humor: 85 } },
-      { id: 'yehoshua', name: 'יהושע', town: 'כפר יהושע', rarity: 'gold', ovr: 87, stats: { h: 88, aura: 86, iq: 89, humor: 85 } },
-      { id: 'yahli', name: 'יהלי', town: 'אלוני אבא', rarity: 'silver', ovr: 86, stats: { h: 84, aura: 87, iq: 85, humor: 88 } },
-      { id: 'yoav', name: 'יואב', town: 'נהלל', rarity: 'silver', ovr: 84, stats: { h: 85, aura: 83, iq: 84, humor: 84 } },
-      { id: 'yuvi', name: 'יובי', town: 'גבעת אלה', rarity: 'silver', ovr: 85, stats: { h: 83, aura: 85, iq: 86, humor: 86 } },
-      { id: 'yanai', name: 'ינאי', town: 'צבעון', rarity: 'silver', ovr: 84, stats: { h: 86, aura: 82, iq: 85, humor: 83 } },
-      { id: 'yarden_ab', name: 'ירדן א.ב', town: 'אלונים', rarity: 'silver', ovr: 85, stats: { h: 82, aura: 87, iq: 85, humor: 86 } },
-      { id: 'lavi', name: 'לביא', town: 'גבעת אלה', rarity: 'gold', ovr: 87, stats: { h: 89, aura: 88, iq: 86, humor: 85 } },
-      { id: 'lerner', name: 'לרנר', town: 'נהלל', rarity: 'silver', ovr: 86, stats: { h: 85, aura: 86, iq: 88, humor: 85 } },
-      { id: 'mandel', name: 'מנדל', town: 'אלוני אבא', rarity: 'silver', ovr: 84, stats: { h: 83, aura: 84, iq: 86, humor: 83 } },
-      { id: 'oz', name: 'עוז', town: 'צבעון', rarity: 'gold', ovr: 88, stats: { h: 91, aura: 87, iq: 86, humor: 88 } },
-      { id: 'ofri_vardi', name: 'עופרי ורדי', town: 'כפר יהושע', rarity: 'silver', ovr: 86, stats: { h: 84, aura: 87, iq: 87, humor: 86 } },
-      { id: 'ilay', name: 'עיליי', town: 'נהלל', rarity: 'gold', ovr: 89, stats: { h: 90, aura: 89, iq: 88, humor: 89 } },
-      { id: 'amit', name: 'עמית', town: 'אלונים', rarity: 'silver', ovr: 85, stats: { h: 84, aura: 85, iq: 86, humor: 85 } },
-      { id: 'keren_tzur', name: 'קרן צור', town: 'גבעת אלה', rarity: 'gold', ovr: 87, stats: { h: 83, aura: 89, iq: 88, humor: 88 } },
-      { id: 'rani', name: 'רני', town: 'צבעון', rarity: 'silver', ovr: 85, stats: { h: 86, aura: 85, iq: 84, humor: 85 } },
-      { id: 'unger', name: 'אונגר', town: 'אלוני אבא', rarity: 'silver', ovr: 86, stats: { h: 87, aura: 86, iq: 85, humor: 86 } },
-      { id: 'arbel', name: 'ארבל', town: 'נהלל', rarity: 'silver', ovr: 84, stats: { h: 83, aura: 85, iq: 84, humor: 84 } },
-      { id: 'sh_dubovi', name: 'ש. דובובי', town: 'כפר יהושע', rarity: 'gold', ovr: 88, stats: { h: 88, aura: 88, iq: 89, humor: 87 } },
-      { id: 'ido_d', name: 'עידו ד.', town: 'אלונים', rarity: 'gold', ovr: 87, stats: { h: 87, aura: 87, iq: 87, humor: 87 } },
-      { id: 'tal_gazit', name: 'טל גזית', town: 'גבעת אלה', rarity: 'special', ovr: 92, stats: { h: 88, aura: 94, iq: 93, humor: 93 } }
-    ];
-
-    // Scenarios Pool (short, cynical-social, non-repeating)
-    const SCENARIOS_POOL = [
-      { id: 's1', spicy: false, text: 'לשכנע את החבר\'ה להמשיך לעוד "אפטר" כשאין לאף אחד כוח לזוז', w: { aura: 0.50, humor: 0.35, iq: 0.15, h: 0 }, dice: 'med' },
-      { id: 's2', spicy: false, text: 'לצאת נקי מקבוצה בוואטסאפ שבה שלחת הודעה לאדם הלא נכון', w: { iq: 0.45, humor: 0.40, aura: 0.15, h: 0 }, dice: 'med' },
-      { id: 's3', spicy: false, text: 'להחזיק פוזה של "אני מכיר פה את כולם" במסיבה שאף אחד לא מכיר אותך', w: { aura: 0.55, h: 0.20, humor: 0.25, iq: 0 }, dice: 'low' },
-      { id: 's4', spicy: true,  text: 'לצאת מסיפור מוגזם שסיפרת ליד האקס/ית בלי להיראות לחוץ', w: { iq: 0.45, aura: 0.35, humor: 0.20, h: 0 }, dice: 'med' },
-      { id: 's5', spicy: true,  text: 'בוקר שאחרי האפטר — להתווכח מי נרדם ראשון על הספה', w: { humor: 0.45, iq: 0.30, aura: 0.25, h: 0 }, dice: 'high' },
-      { id: 's6', spicy: false, text: 'לזהות מרחוק מישהו שלא בא לך לפגוש ולשנות מסלול באלגנטיות', w: { iq: 0.45, h: 0.30, aura: 0.25, humor: 0 }, dice: 'low' },
-      { id: 's7', spicy: false, text: 'להמציא תירוץ אמין למה איחרת ב-40 דקות למפגש', w: { humor: 0.40, iq: 0.40, aura: 0.20, h: 0 }, dice: 'med' },
-      { id: 's8', spicy: false, text: 'להשיג את המיקום הכי טוב בצילום הקבוצתי בלי להיראות מנסה', w: { h: 0.40, aura: 0.40, humor: 0.20, iq: 0 }, dice: 'low' },
-      { id: 's9', spicy: false, text: 'לסגור חשבון משותף של 12 אנשים בלי שאף אחד ייעלם', w: { iq: 0.50, aura: 0.30, humor: 0.20, h: 0 }, dice: 'med' },
-      { id: 's10', spicy: true, text: 'להגיב ב"חחח קלאסי" כשהראו לך צילום מסך ישן שלך', w: { humor: 0.45, aura: 0.40, iq: 0.15, h: 0 }, dice: 'high' },
-      { id: 's11', spicy: false, text: 'לתפוס טרמפ חזרה למושב בלי להתחייב לשיחת חולין של שעה', w: { iq: 0.40, aura: 0.35, humor: 0.25, h: 0 }, dice: 'med' },
-      { id: 's12', spicy: false, text: 'להעמיד פנים שהבנת בדיחה פנימית של חבורה אחרת', w: { humor: 0.50, aura: 0.30, iq: 0.20, h: 0 }, dice: 'low' }
-    ];
-
-    const DICE_RANGES = { low: 2, med: 5, high: 8 };
-
-    // =========================================================
-    // 2. STATE & PERSISTENCE (localStorage + UUID)
-    // =========================================================
-    const STORAGE_KEY = 'haafter_state_v1';
-
-    function generateUUID() {
-      if (crypto && crypto.randomUUID) return crypto.randomUUID();
-      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-        const r = Math.random() * 16 | 0;
-        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
-      });
-    }
-
-    function createStarterState() {
-      const silvers = CARDS_DB.filter(c => c.rarity === 'silver');
-      const shuffled = [...silvers].sort(() => Math.random() - 0.5);
-      const starterIds = shuffled.slice(0, 5).map(c => c.id);
-      return {
-        playerId: generateUUID(),
-        displayName: 'שחקן אפטר',
-        coins: 100,
-        trophies: 0,
-        ownedCards: starterIds,
-        claimedMilestones: [],
-        seenScenarios: [],
-        spicyMode: false
-      };
-    }
-
-    let state = (() => {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) {}
-      const fresh = createStarterState();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-      return fresh;
-    })();
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      updateHeader();
-    }
-
-    function updateHeader() {
-      document.getElementById('hdrCoins').textContent = state.coins.toLocaleString('he-IL');
-      document.getElementById('hdrTrophies').textContent = state.trophies.toLocaleString('he-IL');
-      document.getElementById('ownedCount').textContent = state.ownedCards.length;
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.add('show');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
-    }
-
-    // =========================================================
-    // 3. IMAGE RESOLUTION (explicit map -> single Supabase fallback -> visual card)
-    // =========================================================
-    function getPrimaryImageUrl(cardId) {
-      const filename = CARD_IMAGE_MAP[cardId];
-      if (!filename) return '';
-      return './' + encodeURIComponent(filename);
-    }
-
-    function getSupabaseImageUrl(cardId) {
-      const filename = CARD_IMAGE_MAP[cardId];
-      if (!SUPABASE_CONFIG.url || !filename) return '';
-      return `${SUPABASE_CONFIG.url.replace(/\/$/, '')}/storage/v1/object/public/${SUPABASE_CONFIG.bucket}/${encodeURIComponent(filename)}`;
-    }
-
-    function handleCardImgError(img, cardId) {
-      if (!img.dataset.triedSb) {
-        img.dataset.triedSb = '1';
-        const sbUrl = getSupabaseImageUrl(cardId);
-        if (sbUrl) {
-          img.src = sbUrl;
-          return;
-        }
-      }
-      const card = CARDS_DB.find(c => c.id === cardId);
-      const box = img.parentElement;
-      if (box && card) {
-        box.innerHTML = `<div class="card-fallback"><span class="num">${card.ovr}</span><span>${card.name}</span></div>`;
-      }
-    }
-
-    // Rule of 00: display '00', calculate as 0
-    function statValueForCalc(v) {
-      return v === '00' ? 0 : Number(v || 0);
-    }
-
-    function rarityLabel(r) {
-      return r === 'special' ? 'מיוחד' : r === 'gold' ? 'זהב' : 'כסף';
-    }
-
-    // =========================================================
-    // 4. CARD RENDERING & 3D TILT
-    // =========================================================
-    function buildCardHTML(card, opts = {}) {
-      const locked = opts.locked ? 'locked' : '';
-      const selected = opts.selected ? 'selected' : '';
-      const used = opts.used ? 'used' : '';
-      const onClickAttr = opts.onClick ? `onclick="${opts.onClick}"` : '';
-      const imgUrl = getPrimaryImageUrl(card.id);
-      const fmtVal = v => v === '00' ? '<span class="val zerozero">00</span>' : `<span class="val">${v}</span>`;
-
-      return `
-        <div class="card-3d-wrap">
-          <div class="game-card rarity-${card.rarity} ${locked} ${selected} ${used}" ${onClickAttr} onmousemove="tiltCard(event, this)" onmouseleave="resetTilt(this)">
-            <div class="card-top">
-              <div class="card-ovr">${card.ovr}</div>
-              <div class="card-rarity-tag">${rarityLabel(card.rarity)}</div>
-            </div>
-            <div class="card-img-box">
-              <img src="${imgUrl}" alt="${card.name}" loading="lazy" onerror="handleCardImgError(this, '${card.id}')" />
-            </div>
-            <div class="card-name">${card.name}</div>
-            <div class="card-town">${card.town}</div>
-            <div class="card-stats">
-              <div class="stat-box"><span class="lbl">גובה</span>${fmtVal(card.stats.h)}</div>
-              <div class="stat-box"><span class="lbl">אורה</span>${fmtVal(card.stats.aura)}</div>
-              <div class="stat-box"><span class="lbl">שכל</span>${fmtVal(card.stats.iq)}</div>
-              <div class="stat-box"><span class="lbl">הומור</span>${fmtVal(card.stats.humor)}</div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function tiltCard(e, el) {
-      if (prefersReducedMotion || window.innerWidth < 640) return;
-      const rect = el.getBoundingClientRect();
-      const x = (e.clientX - rect.left) / rect.width - 0.5;
-      const y = (e.clientY - rect.top) / rect.height - 0.5;
-      el.style.transform = `rotateY(${x * 14}deg) rotateX(${-y * 14}deg) translateY(-3px)`;
-    }
-    function resetTilt(el) {
-      el.style.transform = '';
-    }
-
-    // =========================================================
-    // 5. NAVIGATION
-    // =========================================================
-    function switchTab(tab, btn) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.getElementById('tab-' + tab).classList.add('active');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-
-      if (tab === 'collection') renderCollection();
-      if (tab === 'packs') renderPacks();
-      if (tab === 'trophies') renderTrophyRoad();
-      if (tab === 'duel') renderSquadPicker();
-      if (tab === 'settings') loadSettingsUI();
-    }
-
-    // =========================================================
-    // 6. COLLECTION
-    // =========================================================
-    let collectionFilter = 'all';
-    function setCollectionFilter(f, btn) {
-      collectionFilter = f;
-      document.querySelectorAll('#tab-collection .chip').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      renderCollection();
-    }
-
-    function renderCollection() {
-      const grid = document.getElementById('collectionGrid');
-      const list = CARDS_DB.filter(c => {
-        if (collectionFilter === 'owned') return state.ownedCards.includes(c.id);
-        if (collectionFilter === 'silver' || collectionFilter === 'gold' || collectionFilter === 'special') {
-          return c.rarity === collectionFilter;
-        }
-        return true;
-      });
-      grid.innerHTML = list.map(c => buildCardHTML(c, { locked: !state.ownedCards.includes(c.id) })).join('');
-    }
-
-    // =========================================================
-    // 7. PACKS & WALKOUT ANIMATION
-    // =========================================================
-    function renderPacks() {
-      const grid = document.getElementById('packsGrid');
-      grid.innerHTML = PACKS_CONFIG.map(p => `
-        <div class="pack-card">
-          <div class="pack-icon">${p.icon}</div>
-          <div class="pack-title">${p.name}</div>
-          <div class="pack-desc">${p.desc}</div>
-          <button class="btn btn-gold" onclick="buyPack('${p.id}')" ${state.coins < p.price ? 'disabled' : ''}>
-            פתח ב-${p.price} מאפ"ט
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function rollCard(weights) {
-      const r = Math.random();
-      let rarity = 'silver';
-      if (r < weights.special) rarity = 'special';
-      else if (r < weights.special + weights.gold) rarity = 'gold';
-      const pool = CARDS_DB.filter(c => c.rarity === rarity);
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    let walkoutQueue = [];
-    let walkoutIndex = 0;
-    let walkoutStage = 0; // 0: town, 1: stats, 2: reveal
-
-    function buyPack(packId) {
-      const pack = PACKS_CONFIG.find(p => p.id === packId);
-      if (!pack || state.coins < pack.price) {
-        showToast('אין מספיק מאפ"ט לפתיחת החבילה');
-        return;
-      }
-      state.coins -= pack.price;
-      walkoutQueue = [];
-      for (let i = 0; i < 3; i++) {
-        const card = rollCard(pack.weights);
-        const isDup = state.ownedCards.includes(card.id);
-        let refund = 0;
-        if (isDup) {
-          refund = getDuplicateValue(card.ovr);
-          state.coins += refund;
-        } else {
-          state.ownedCards.push(card.id);
-        }
-        walkoutQueue.push({ card, isDup, refund });
-      }
-      saveState();
-      renderPacks();
-      walkoutIndex = 0;
-      walkoutStage = 0;
-      document.getElementById('walkoutOverlay').classList.add('open');
-      renderWalkoutStep();
-    }
-
-    function renderWalkoutStep() {
-      const item = walkoutQueue[walkoutIndex];
-      const box = document.getElementById('woContent');
-      document.getElementById('woProgress').textContent = `קלף ${walkoutIndex + 1} מתוך ${walkoutQueue.length}`;
-
-      if (walkoutStage === 0) {
-        box.innerHTML = `
-          <div style="font-size:0.9rem; color:var(--muted);">מגיע מ...</div>
-          <div class="wo-town">${item.card.town}</div>
-          <div class="card-rarity-tag" style="font-size:0.85rem; padding:4px 12px;">${rarityLabel(item.card.rarity)}</div>
-        `;
-      } else if (walkoutStage === 1) {
-        const s = item.card.stats;
-        box.innerHTML = `
-          <div style="font-size:0.9rem; color:var(--muted); margin-bottom:4px;">סטטים לפי הסדר</div>
-          <div class="wo-stat-list">
-            <div class="wo-stat-item">גובה: ${s.h}</div>
-            <div class="wo-stat-item">אורה: ${s.aura}</div>
-            <div class="wo-stat-item">שכל: ${s.iq}</div>
-            <div class="wo-stat-item">הומור: ${s.humor}</div>
-          </div>
-        `;
-      } else {
-        box.innerHTML = `
-          <div style="width:190px;">${buildCardHTML(item.card)}</div>
-          ${item.isDup ? `<div class="dup-banner">כפילות! הומר אוטומטית ל-+${item.refund} מאפ"ט</div>` : `<div style="color:var(--success); font-weight:800;">קלף חדש נוסף לאוסף!</div>`}
-        `;
-      }
-
-      const btn = document.getElementById('woNextBtn');
-      if (walkoutStage < 2) btn.textContent = 'המשך חשיפה';
-      else if (walkoutIndex < walkoutQueue.length - 1) btn.textContent = 'הקלף הבא';
-      else btn.textContent = 'סיום';
-    }
-
-    function advanceWalkout() {
-      if (walkoutStage < 2) {
-        walkoutStage++;
-        renderWalkoutStep();
-      } else if (walkoutIndex < walkoutQueue.length - 1) {
-        walkoutIndex++;
-        walkoutStage = 0;
-        renderWalkoutStep();
-      } else {
-        closeWalkout();
-      }
-    }
-
-    function closeWalkout() {
-      document.getElementById('walkoutOverlay').classList.remove('open');
-      renderCollection();
-      renderPacks();
-    }
-
-    // =========================================================
-    // 8. TROPHY ROAD
-    // =========================================================
-    function renderTrophyRoad() {
-      const list = document.getElementById('trophyRoadList');
-      list.innerHTML = TROPHY_MILESTONES.map(ms => {
-        const reached = state.trophies >= ms.trophies;
-        const claimed = state.claimedMilestones.includes(ms.trophies);
-        return `
-          <div class="milestone ${reached ? 'reached' : ''} ${claimed ? 'claimed' : ''}">
-            <div class="ms-info">
-              <div class="ms-badge">🏆 ${ms.trophies}</div>
-              <div>
-                <div style="font-weight:800;">+${ms.reward} מאפ"ט</div>
-                <div style="font-size:0.78rem; color:var(--muted);">${claimed ? 'נאסף' : reached ? 'זמין לאיסוף!' : 'המשך לשחק דו-קרב כדי לפתוח'}</div>
-              </div>
-            </div>
-            <button class="btn ${reached && !claimed ? 'btn-gold' : 'btn-secondary'}" ${!reached || claimed ? 'disabled' : ''} onclick="claimMilestone(${ms.trophies}, ${ms.reward})">
-              ${claimed ? 'נאסף' : 'אסוף'}
-            </button>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function claimMilestone(trophies, reward) {
-      if (state.trophies < trophies || state.claimedMilestones.includes(trophies)) return;
-      state.claimedMilestones.push(trophies);
-      state.coins += reward;
-      saveState();
-      renderTrophyRoad();
-      showToast(`נאספו +${reward} מאפ"ט!`);
-    }
-
-    // =========================================================
-    // 9. DUEL (Room UI + 5-card blind squad + 3 rounds + 20s timer)
-    // =========================================================
-    let selectedSquad = [];
-    let currentRoomCode = '';
-    let duelState = null;
-    let duelTimerInterval = null;
-
-    function createRoom() {
-      currentRoomCode = Math.random().toString(36).substring(2, 7).toUpperCase();
-      const badge = document.getElementById('roomCodeBadge');
-      badge.textContent = `קוד: ${currentRoomCode}`;
-      badge.style.display = 'inline-flex';
-      document.getElementById('roomStatusText').textContent = 'חדר נוצר! בחר 5 קלפים כדי להתחיל (במצב מקומי עד חיבור Supabase).';
-      showToast(`נוצר חדר ${currentRoomCode}`);
-    }
-
-    function joinRoom() {
-      const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
-      if (code.length < 4) {
-        showToast('הזן קוד חדר תקין (4–6 תווים)');
-        return;
-      }
-      currentRoomCode = code;
-      const badge = document.getElementById('roomCodeBadge');
-      badge.textContent = `קוד: ${currentRoomCode}`;
-      badge.style.display = 'inline-flex';
-      document.getElementById('roomStatusText').textContent = `הצטרפת לחדר ${currentRoomCode}. בחר 5 קלפים כדי להתחיל.`;
-    }
-
-    function renderSquadPicker() {
-      const grid = document.getElementById('squadGrid');
-      const owned = CARDS_DB.filter(c => state.ownedCards.includes(c.id));
-      grid.innerHTML = owned.map(c => buildCardHTML(c, {
-        selected: selectedSquad.includes(c.id),
-        onClick: `toggleSquadCard('${c.id}')`
-      })).join('');
-      document.getElementById('squadCount').textContent = selectedSquad.length;
-      document.getElementById('startDuelBtn').disabled = selectedSquad.length !== 5;
-    }
-
-    function toggleSquadCard(id) {
-      const idx = selectedSquad.indexOf(id);
-      if (idx >= 0) selectedSquad.splice(idx, 1);
-      else if (selectedSquad.length < 5) selectedSquad.push(id);
-      else showToast('אפשר לבחור בדיוק 5 קלפים');
-      renderSquadPicker();
-    }
-
-    function pickNextScenario() {
-      const available = SCENARIOS_POOL.filter(s => (state.spicyMode || !s.spicy) && !state.seenScenarios.includes(s.id));
-      let pool = available;
-      if (pool.length === 0) {
-        state.seenScenarios = [];
-        pool = SCENARIOS_POOL.filter(s => state.spicyMode || !s.spicy);
-      }
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      state.seenScenarios.push(chosen.id);
-      saveState();
-      return chosen;
-    }
-
-    function calcRoundScore(card, scenario) {
-      const base =
-        statValueForCalc(card.stats.h) * (scenario.w.h || 0) +
-        statValueForCalc(card.stats.aura) * (scenario.w.aura || 0) +
-        statValueForCalc(card.stats.iq) * (scenario.w.iq || 0) +
-        statValueForCalc(card.stats.humor) * (scenario.w.humor || 0);
-      const range = DICE_RANGES[scenario.dice] || 5;
-      const luck = (Math.random() * 2 - 1) * range;
-      return base + luck;
-    }
-
-    function startDuelMatch() {
-      if (selectedSquad.length !== 5) return;
-      const oppPool = [...CARDS_DB].sort(() => Math.random() - 0.5).slice(0, 5).map(c => c.id);
-      duelState = {
-        round: 1,
-        myScore: 0,
-        oppScore: 0,
-        myHand: [...selectedSquad],
-        oppHand: oppPool,
-        usedMy: [],
-        usedOpp: [],
-        currentScenario: null,
-        lockedRound: false
-      };
-      document.getElementById('duelLobby').style.display = 'none';
-      document.getElementById('duelSquadPicker').style.display = 'none';
-      document.getElementById('duelMatch').style.display = 'block';
-      startDuelRound();
-    }
-
-    function startDuelRound() {
-      duelState.lockedRound = false;
-      duelState.currentScenario = pickNextScenario();
-      document.getElementById('duelRevealBox').style.display = 'none';
-      document.getElementById('roundIndicator').textContent = `ראונד ${duelState.round} מתוך 3`;
-      document.getElementById('scenarioText').textContent = duelState.currentScenario.text;
-      document.getElementById('duelScoreLine').textContent = `אתה ${duelState.myScore} — ${duelState.oppScore} יריב`;
-
-      const handGrid = document.getElementById('handGrid');
-      handGrid.innerHTML = duelState.myHand.map(id => {
-        const card = CARDS_DB.find(c => c.id === id);
-        const used = duelState.usedMy.includes(id);
-        return buildCardHTML(card, { used, onClick: used ? '' : `playDuelCard('${id}')` });
-      }).join('');
-
-      let left = 20;
-      document.getElementById('duelTimer').textContent = left;
-      clearInterval(duelTimerInterval);
-      duelTimerInterval = setInterval(() => {
-        left--;
-        document.getElementById('duelTimer').textContent = left;
-        if (left <= 0) {
-          clearInterval(duelTimerInterval);
-          const remaining = duelState.myHand.filter(id => !duelState.usedMy.includes(id));
-          const autoCard = remaining[Math.floor(Math.random() * remaining.length)];
-          playDuelCard(autoCard);
-        }
-      }, 1000);
-    }
-
-    function playDuelCard(myCardId) {
-      if (duelState.lockedRound) return;
-      duelState.lockedRound = true;
-      clearInterval(duelTimerInterval);
-
-      const oppRem = duelState.oppHand.filter(id => !duelState.usedOpp.includes(id));
-      const oppCardId = oppRem[Math.floor(Math.random() * oppRem.length)];
-      duelState.usedMy.push(myCardId);
-      duelState.usedOpp.push(oppCardId);
-
-      const myCard = CARDS_DB.find(c => c.id === myCardId);
-      const oppCard = CARDS_DB.find(c => c.id === oppCardId);
-
-      const myVal = calcRoundScore(myCard, duelState.currentScenario);
-      const oppVal = calcRoundScore(oppCard, duelState.currentScenario);
-
-      let resText = 'תיקו בראונד!';
-      if (myVal > oppVal) { duelState.myScore++; resText = 'ניצחת את הראונד! 🎉'; }
-      else if (oppVal > myVal) { duelState.oppScore++; resText = 'היריב לקח את הראונד'; }
-
-      document.getElementById('revealMyCard').innerHTML = buildCardHTML(myCard);
-      document.getElementById('revealOppCard').innerHTML = buildCardHTML(oppCard);
-      document.getElementById('roundResultText').textContent = resText;
-      document.getElementById('duelScoreLine').textContent = `אתה ${duelState.myScore} — ${duelState.oppScore} יריב`;
-      document.getElementById('nextRoundBtn').textContent = duelState.round < 3 ? 'לראונד הבא' : 'סיים דו-קרב';
-      document.getElementById('duelRevealBox').style.display = 'block';
-    }
-
-    function proceedAfterRound() {
-      if (duelState.round < 3) {
-        duelState.round++;
-        startDuelRound();
-      } else {
-        let msg = 'תיקו בדו-קרב — אין שינוי בגביעים.';
-        if (duelState.myScore > duelState.oppScore) {
-          state.trophies += 10;
-          msg = 'ניצחת בדו-קרב! +10 גביעי אפטר 🏆';
-        } else if (duelState.oppScore > duelState.myScore) {
-          state.trophies = Math.max(0, state.trophies - 8);
-          msg = 'הפסדת בדו-קרב (-8 גביעי אפטר)';
-        }
-        saveState();
-        showToast(msg);
-        document.getElementById('duelMatch').style.display = 'none';
-        document.getElementById('duelLobby').style.display = 'block';
-        document.getElementById('duelSquadPicker').style.display = 'block';
-        selectedSquad = [];
-        renderSquadPicker();
-      }
-    }
-
-    // =========================================================
-    // 10. SETTINGS
-    // =========================================================
-    function loadSettingsUI() {
-      document.getElementById('playerNameInput').value = state.displayName || '';
-      document.getElementById('playerUuidLabel').textContent = state.playerId;
-      document.getElementById('spicyToggle').checked = !!state.spicyMode;
-      document.getElementById('sbUrlInput').value = SUPABASE_CONFIG.url;
-      document.getElementById('sbKeyInput').value = SUPABASE_CONFIG.anonKey;
-    }
-
-    function saveProfileSettings() {
-      state.displayName = document.getElementById('playerNameInput').value.trim() || 'שחקן אפטר';
-      state.spicyMode = document.getElementById('spicyToggle').checked;
-      saveState();
-      showToast('ההגדרות נשמרו');
-    }
-
-    function saveSupabaseConfig() {
-      const url = document.getElementById('sbUrlInput').value.trim();
-      const key = document.getElementById('sbKeyInput').value.trim();
-      localStorage.setItem('haafter_sb_url', url);
-      localStorage.setItem('haafter_sb_key', key);
-      SUPABASE_CONFIG.url = url;
-      SUPABASE_CONFIG.anonKey = key;
-      showToast('הגדרות Supabase נשמרו');
-    }
-
-    function resetGameData() {
-      if (!confirm('לאפס את כל ההתקדמות המקומית?')) return;
-      localStorage.removeItem(STORAGE_KEY);
-      state = createStarterState();
-      saveState();
-      selectedSquad = [];
-      renderSquadPicker();
-      showToast('השמירה אופסה — קיבלת 5 קלפי פתיחה חדשים!');
-    }
-
-    // Initial boot
-    updateHeader();
-    renderSquadPicker();
-  </script>
+<header><h1>האפטר</h1><div class="row"><span class="pill" id="hName"></span><span class="pill">🪙 <span id="hCoins"></span></span><span class="pill">🏆 <span id="hTrop"></span></span></div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="ov" class="over" hidden></div>
+
+<script>
+/* ============ הגדרות (ערוך כאן) ============ */
+const CFG={SUPABASE_URL:'',SUPABASE_ANON_KEY:''}; // מלא כדי להפעיל דו-קרב אונליין
+const KEY='haafter_v1', START_COINS=0, WIN=10, LOSS=-8, PICK_SECONDS=20, ROUNDS=3, ROSTER=5;
+const PACKS_CONFIG=[
+ {name:'חבילה בסיסית',price:100,odds:{silver:.85,gold:.14,special:.01}},
+ {name:'חבילה מתקדמת',price:300,odds:{silver:.6,gold:.35,special:.05}},
+ {name:'חבילת עילית',price:900,odds:{silver:.25,gold:.6,special:.15}}];
+const TROPHY_ROAD=[[20,50],[50,100],[90,150],[130,200],[180,300],[240,400],[300,800],[360,1000]];
+const VILLAGES=['אלוני אבא','כפר יהושע','אלונים','נהלל','צבעון','גבעת אלה'];
+const STATS=[['g','גובה'],['a','אורה'],['s','שכל'],['m','הומור']];
+const DICE=[2,5,8]; // קוביית מזל: נמוכה / בינונית / גבוהה
+const getDuplicateValue=ovr=>Math.round(27*Math.pow(1.28,ovr-84));
+
+/* ============ 31 קלפים ============
+ הערה: יישוב, נדירות וסטטים הם ערכי התחלה זמני (נוצרים דטרמיניסטית). החלף בערכים האמיתיים: v=יישוב, r=נדירות, g/a/s/m=סטטים */
+const RAW=[['אביה ברבר','אביה ברבר.png'],['אביה','אביה.png'],['אסיף','אסיף.png'],['בן דוב (עתי)','בן דוב.png'],["ג'ורדי","ג'ורדי.png"],['גולני','גולני.png'],["דיג'יי חרבה","דיג'יי חרבה.png"],['האחים ורדי','האחים ורדי.png'],['המהמר','המהמר.png'],['הקולנועית של יהלי','הקולנועית של יהלי.png'],['טל ורדי','טל ורדי.png'],['יהושע','יהושע.png'],['יהלי','יהלי.png'],['יואב','יואב.jpeg'],['יובי','יובי.png'],['ינאי','ינאי.png'],['ירדן א.ב','ירדן.png'],['לביא','לביא.png'],['לרנר','לרנר.png'],['מנדל','מנדל.png'],['עוז','עוז.png'],['עופרי ורדי','עופרי ורדי.png'],['עילי','עילי.jpeg'],['עמית','עמית.png'],['קרן צור','קרן צור.jpeg'],['רני','רני.jpeg'],['אונגר','אונגר (1).png'],['ארבל','ארבל (1).png'],['ש. דובובי','דובובי (1).png'],['עידו ד.','דויץ (1).png'],['טל גזית','טל.png']];
+const GOLD=[4,9,15,20,26,30],SPEC=[7,10,22];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const CARDS=RAW.map(([name,file],i)=>{
+ const r=SPEC.includes(i)?'special':GOLD.includes(i)?'gold':'silver',R=rng(i+7);
+ const base=r==='silver'?84+i%3:r==='gold'?87+i%4:91+i%5,cl=v=>Math.max(60,Math.min(99,v));
+ const c={id:'c'+(i+1),name,file,r,v:VILLAGES[i%6]};
+ STATS.forEach(([k])=>c[k]=cl(base+Math.round(R()*14-7)));
+ c.ovr=Math.round(STATS.reduce((s,[k])=>s+c[k],0)/4);return c});
+const BY=Object.fromEntries(CARDS.map(c=>[c.id,c]));
+const val=(c,k)=>c[k]|0; // ערך 00 נספר כ-0
+const show=v=>v===0?'00':v;
+
+/* ============ תרחישים: [טקסט, {משקולות}, קוביה 0/1/2, חריף] ============ */
+const SCEN=[
+['לשכנע את החבר׳ה להמשיך לעוד "אפטר" כשאין לאף אחד כוח לזוז',{a:.5,m:.35,s:.15},1],
+['לצאת נקי מקבוצת וואטסאפ שבה שלחת הודעה לאדם הלא נכון',{s:.45,m:.4,a:.15},1],
+['להחזיק פוזה של "אני מכיר פה את כולם" במסיבה שאף אחד לא מכיר אותך',{a:.55,g:.2,m:.25},0],
+['לצאת מסיפור מוגזם שסיפרת ליד האקס/ית בלי להיראות לחוץ',{s:.45,a:.35,m:.2},1],
+['לנצח בוויכוח מי נרדם ראשון על הספה באפטר',{m:.45,s:.3,a:.25},2],
+['להיכנס לשיחת "מי מביא קרח" ולצאת ממנה בלי להביא קרח',{s:.4,m:.4,a:.2},1],
+['לעשות כניסה דרמטית לאפטר שכבר התחיל לפני שעתיים',{a:.5,g:.3,m:.2},0],
+['לשכנע את בעל הבית שהכיסא שנשבר היה שבור לפני שהגעת',{s:.4,m:.35,a:.25},1],
+['להישאר מי שמחזיק את הרמקול בלי שאף אחד יעיף אותך מזה',{a:.4,s:.3,m:.3},0],
+['לשרוד את השאלה "ומה אתה עושה בחיים?" בשלישית ברציפות',{m:.4,s:.35,a:.25},1],
+['לצלם סלפי קבוצתי ולצאת הכי טוב בלי שישימו לב',{g:.3,a:.45,m:.25},1],
+['להסביר איך הגעת לאפטר דרך חומה ועוד לא התחלת לסחוב ציוד',{s:.5,m:.3,a:.2},2],
+['להחליט לאן ממשיכים אחרי האפטר כשכולם אומרים "לא משנה לי"',{s:.4,a:.4,m:.2},0],
+['להצטרף לריקוד באמצע הרחבה בלי להיראות כמו אבא של מישהו',{a:.45,m:.35,g:.2},2],
+['לזכור מי אמר מה ולמי אחרי שלוש בירות',{s:.6,m:.2,a:.2},1,1],
+['להסביר מה עשית ב-02:00 כשכל הקבוצה תיעדה אותך',{m:.45,s:.3,a:.25},2,1],
+['לתקן רושם אחרי שאמרת את השם הלא נכון של בת הזוג של החבר',{s:.35,m:.45,a:.2},2,1],
+['לצאת בכבוד מבוקר שאחרי שבו אתה לא זוכר איך חזרת הביתה',{m:.4,s:.35,a:.25},2,1],
+['להכחיש בנחרצות סטורי שכולם כבר צילמו מסך שלו',{a:.4,m:.35,s:.25},1,1]];
+
+/* ============ מצב ושמירה ============ */
+const uid=()=>crypto.randomUUID?crypto.randomUUID():'p'+Date.now()+Math.random().toString(16).slice(2);
+let S;
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+ if(!S||!S.id){S={id:uid(),name:'שחקן '+Math.floor(Math.random()*900+100),cards:{},coins:START_COINS,trophies:0,claimed:[],seen:[],harsh:false};
+  shuffle(CARDS.filter(c=>c.r==='silver')).slice(0,5).forEach(c=>S.cards[c.id]=1);save()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ if(sb)sb.from('profiles').upsert({id:S.id,data:S}).then(()=>{},()=>{})}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+const sb=(CFG.SUPABASE_URL&&CFG.SUPABASE_ANON_KEY&&window.supabase)?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY):null;
+const owned=()=>CARDS.filter(c=>S.cards[c.id]);
+
+/* ============ תצוגת קלף ============ */
+const enc=f=>'./'+encodeURIComponent(f);
+function cardHTML(c,x){x=x||{};
+ const bucket=CFG.SUPABASE_URL?`${CFG.SUPABASE_URL}/storage/v1/object/public/card-images/${encodeURIComponent(c.file)}`:'';
+ return `<div class="card ${c.r} ${x.cls||''}" data-id="${c.id}" tabindex="0" role="button" aria-label="${c.name}">
+ <div class="img"><img src="${enc(c.file)}" alt="${c.name}" data-b="${bucket}" data-n="${c.ovr}" onerror="imgErr(this)"></div>
+ <div class="ovr">${c.ovr}</div><div class="nm">${c.name}</div><div class="vl">${c.v}</div>
+ <div class="st">${STATS.map(([k,l])=>`<span>${l}<b>${show(c[k])}</b></span>`).join('')}</div>
+ ${x.count>1?`<span class="x">x${x.count}</span>`:''}</div>`}
+function imgErr(el){const b=el.dataset.b;if(b&&!el.dataset.t){el.dataset.t=1;el.src=b;return}
+ el.parentNode.innerHTML=`<span class="num">${el.dataset.n}</span>`}
+/* נטיית 3D (עדינה במגע, בולטת בעכבר; מכבדת reduced-motion) */
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.addEventListener('pointermove',e=>{if(reduce)return;const c=e.target.closest&&e.target.closest('.card');
+ document.querySelectorAll('.card.tilt').forEach(k=>{if(k!==c){k.classList.remove('tilt');k.style.transform=''}});
+ if(!c)return;const r=c.getBoundingClientRect(),k=e.pointerType==='mouse'?14:6;
+ const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;c.classList.add('tilt');
+ c.style.transform=`perspective(600px) rotateY(${-x*k}deg) rotateX(${y*k}deg)`});
+document.addEventListener('pointerup',e=>{document.querySelectorAll('.card.tilt').forEach(k=>{k.classList.remove('tilt');k.style.transform=''})});
+
+/* ============ ניווט ============ */
+const TABS=[['duel','⚔️ דו-קרב'],['coll','🃏 האוסף'],['packs','📦 חבילות'],['road','🏆 גביעים'],['set','⚙️ הגדרות']];
+let tab='duel';
+function head(){hName.textContent=S.name;hCoins.textContent=S.coins;hTrop.textContent=S.trophies}
+function go(t){tab=t;nav.innerHTML=TABS.map(([k,l])=>`<button class="${k===t?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
+ head();({duel:vDuel,coll:vColl,packs:vPacks,road:vRoad,set:vSet})[t]()}
+const $=id=>document.getElementById(id),app=$('app'),ov=$('ov'),nav=$('nav');
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ============ האוסף ============ */
+function vColl(){const o=owned();
+ app.innerHTML=`<h2>האוסף שלי (${o.length}/${CARDS.length})</h2><div class="grid">${CARDS.map(c=>S.cards[c.id]?cardHTML(c,{count:S.cards[c.id]}):`<div class="card" style="filter:grayscale(1) brightness(.35);cursor:default"><div class="img"><span class="num">?</span></div></div>`).join('')}</div>`}
+
+/* ============ חבילות ============ */
+function pickRarity(o){const x=Math.random();return x<o.special?'special':x<o.special+o.gold?'gold':'silver'}
+function vPacks(){app.innerHTML=`<h2>חבילות</h2><p class="mut">כל חבילה כוללת 3 קלפים. כפילות מומרת מיד למאפ״ט לפי ה-OVR.</p>`+
+ PACKS_CONFIG.map((p,i)=>`<div class="box row" style="justify-content:space-between"><div><b>${p.name}</b><div class="mut">כסף ${p.odds.silver*100}% · זהב ${p.odds.gold*100}% · מיוחד ${p.odds.special*100}%</div></div>
+ <button class="btn" ${S.coins<p.price?'disabled':''} onclick="openPack(${i})">${p.price} מאפ״ט</button></div>`).join('')}
+function openPack(i){const p=PACKS_CONFIG[i];if(S.coins<p.price)return;S.coins-=p.price;
+ const got=[0,1,2].map(()=>{const r=pickRarity(p.odds),pool=CARDS.filter(c=>c.r===r);return pool[Math.random()*pool.length|0]});
+ const res=got.map(c=>{const dup=!!S.cards[c.id];if(dup){const v=getDuplicateValue(c.ovr);S.coins+=v;return{c,dup,v}}S.cards[c.id]=1;return{c,dup,v:0}});
+ save();head();walkout(res)}
+let skip=false;
+async function walkout(res){ov.hidden=false;
+ for(const x of res){skip=false;const c=x.c;
+  ov.innerHTML=`<div class="big pop">${c.v}</div><div class="mut">לחיצה מדלגת</div>`;ov.onclick=()=>skip=true;await wait(1200);
+  for(const [k,l] of STATS){ov.innerHTML=ov.innerHTML.replace('<div class="mut">',`<div class="big pop">${l}: ${show(c[k])}</div><div class="mut">`);await wait(700)}
+  ov.innerHTML=cardHTML(c,{})+`<div class="big pop">OVR ${c.ovr}</div>${x.dup?`<div class="pop" style="color:var(--gold);font-weight:800">כפילות! +${x.v} מאפ״ט</div>`:'<div style="color:var(--ok);font-weight:800">קלף חדש!</div>'}<div class="mut">לחץ להמשך</div>`;
+  await new Promise(r=>ov.onclick=r)}
+ ov.hidden=true;ov.onclick=null;go('packs')}
+const wait=ms=>new Promise(r=>{const t=Date.now();(function f(){skip||Date.now()-t>=ms?r():setTimeout(f,40)})()});
+
+/* ============ ציר גביעים ============ */
+function vRoad(){app.innerHTML=`<h2>ציר גביעי אפטר — יש לך ${S.trophies} 🏆</h2><div class="road">`+TROPHY_ROAD.map(([t,c])=>{
+ const got=S.claimed.includes(t),can=!got&&S.trophies>=t;
+ return `<div class="ms ${got?'ok':can?'can':''}"><div><b>${t} גביעים</b><div class="mut">${c} מאפ״ט</div></div>
+ ${got?'✅ נאסף':can?`<button class="btn" onclick="claim(${t},${c})">אסוף</button>`:'🔒'}</div>`}).join('')+'</div>'}
+function claim(t,c){if(S.claimed.includes(t)||S.trophies<t)return;S.claimed.push(t);S.coins+=c;save();toast('+'+c+' מאפ״ט');go('road')}
+
+/* ============ הגדרות ============ */
+function vSet(){app.innerHTML=`<h2>הגדרות</h2><div class="box"><label>שם תצוגה</label><input type="text" id="nm" maxlength="14" value="${S.name}"></div>
+ <div class="box sw"><input type="checkbox" id="hs" ${S.harsh?'checked':''}><label for="hs"><b>פאדיחות חריפות</b><div class="mut">תרחישים נועזים יותר (בדו-קרב רק המארח קובע)</div></label></div>
+ <div class="box mut">מזהה שחקן: ${S.id}<br>${sb?'סנכרון Supabase פעיל':'מצב מקומי בלבד (localStorage)'}</div>
+ <button class="btn alt" onclick="resetAll()">איפוס כל הנתונים</button>`;
+ $('nm').oninput=e=>{S.name=e.target.value.trim()||'שחקן';save();head()};$('hs').onchange=e=>{S.harsh=e.target.checked;save()}}
+function resetAll(){if(confirm('למחוק הכל?')){localStorage.removeItem(KEY);load();go('set')}}
+
+/* ============ דו-קרב ============ */
+let D=null,ch=null;
+function endDuel(){if(ch&&sb)sb.removeChannel(ch);ch=null;D=null}
+function vDuel(){
+ if(!sb){app.innerHTML=`<h2>דו-קרב</h2><div class="box">דו-קרב בזמן אמת דורש חיבור ל-Supabase.<br>מלא SUPABASE_URL ו-SUPABASE_ANON_KEY בראש הקוד (CFG) והעלה מחדש.<div class="mut">בינתיים אפשר לאסוף קלפים, לפתוח חבילות ולהתקדם בציר.</div></div>`;return}
+ if(D){return drawDuel()}
+ app.innerHTML=`<h2>דו-קרב</h2><div class="box"><button class="btn" onclick="createRoom()">צור חדר</button></div>
+ <div class="box"><input type="text" id="cd" maxlength="5" placeholder="קוד חדר" style="direction:ltr;text-align:center;text-transform:uppercase"><br><br><button class="btn alt" onclick="joinRoom()">הצטרף</button></div>`}
+function connect(code,host){endDuel();
+ D={code,host,opp:'',oppRoster:[],oppReady:false,roster:[],me:null,r:0,sc:[],picks:{},used:[],oppUsed:[],wins:0,losses:0,stage:'lobby',harsh:false};
+ ch=sb.channel('haafter-'+code,{config:{broadcast:{self:false}}});
+ ch.on('broadcast',{event:'m'},({payload})=>onMsg(payload)).subscribe(s=>{if(s==='SUBSCRIBED'){if(!host){send({t:'join',name:S.name});D.to=setTimeout(()=>{if(D&&D.stage==='lobby'){toast('חדר לא נמצא');endDuel();vDuel()}},6000)}}});
+ drawDuel()}
+const send=o=>ch&&ch.send({type:'broadcast',event:'m',payload:o});
+function createRoom(){connect(Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.random()*32|0]).join(''),true)}
+function joinRoom(){const c=$('cd').value.trim().toUpperCase();if(c.length<4)return toast('הכנס קוד חדר');connect(c,false)}
+function drawDuel(){if(!D)return vDuel();const A=app;
+ if(D.stage==='lobby')A.innerHTML=`<h2>חדר</h2><div class="box" style="text-align:center">${D.host?`<div class="mut">שלח ליריב את הקוד</div><div class="code">${D.code}</div><button class="btn alt" onclick="navigator.clipboard&&navigator.clipboard.writeText('${D.code}');toast('הועתק')">העתק</button><p class="mut">ממתין ליריב...</p>`:'<p>מתחבר לחדר '+D.code+'...</p>'}</div><button class="btn alt" onclick="endDuel();vDuel()">יציאה</button>`;
+ else if(D.stage==='roster'){const o=owned();
+  A.innerHTML=`<h2>נגד ${D.opp}: בחר ${ROSTER} קלפים (${D.roster.length}/${ROSTER})</h2><div class="grid">${o.map(c=>cardHTML(c,{cls:D.roster.includes(c.id)?'sel':''})).join('')}</div><br><button class="btn" id="rdy" ${D.roster.length===ROSTER?'':'disabled'} onclick="ready()">${D.me?'ממתין ליריב...':'מוכן'}</button>`;
+  A.querySelectorAll('.card').forEach(el=>el.onclick=()=>{if(D.me)return;const id=el.dataset.id,i=D.roster.indexOf(id);i>=0?D.roster.splice(i,1):D.roster.length<ROSTER&&D.roster.push(id);drawDuel()})}
+ else if(D.stage==='round')drawRound();}
+function ready(){if(D.roster.length!==ROSTER)return;D.me=1;send({t:'ready',roster:D.roster});drawDuel();tryStart()}
+function tryStart(){if(!D.host||!D.me||!D.oppReady||D.sc.length)return;
+ const pool=SCEN.map((s,i)=>i).filter(i=>D.harsh||!SCEN[i][3]);let fresh=pool.filter(i=>!S.seen.includes(i));
+ if(fresh.length<ROUNDS){S.seen=[];fresh=pool}D.sc=shuffle(fresh).slice(0,ROUNDS);S.seen.push(...D.sc);save();
+ send({t:'start',sc:D.sc});beginRound(0)}
+function onMsg(m){if(!D)return;
+ if(m.t==='join'&&D.host){D.opp=m.name;D.harsh=S.harsh;D.stage='roster';send({t:'hi',name:S.name});drawDuel()}
+ else if(m.t==='hi'&&!D.host){clearTimeout(D.to);D.opp=m.name;D.stage='roster';drawDuel()}
+ else if(m.t==='ready'){D.oppRoster=m.roster;D.oppReady=true;tryStart()}
+ else if(m.t==='start'&&!D.host){D.sc=m.sc;beginRound(0)}
+ else if(m.t==='pick'){(D.picks[m.r]=D.picks[m.r]||{}).opp=m.id;D.oppUsed.push(m.id);hostResolve(m.r)}
+ else if(m.t==='res')showRes(m)}
+let tmr=null;
+function beginRound(r){D.r=r;D.stage='round';D.chosen=null;D.t0=Date.now();D.showing=false;drawRound();clearInterval(tmr);
+ tmr=setInterval(()=>{if(!D||D.stage!=='round'||D.showing){clearInterval(tmr);return}
+  const left=PICK_SECONDS-(Date.now()-D.t0)/1000,b=document.querySelector('.timer i');if(b)b.style.width=Math.max(0,left/PICK_SECONDS*100)+'%';
+  if(left<=0&&!D.chosen){const av=D.roster.filter(i=>!D.used.includes(i));choose(av[Math.random()*av.length|0])}
+  if(D.host&&left<-12)hostForce(r)},200)}
+function drawRound(){const sc=SCEN[D.sc[D.r]];
+ if(D.showing)return;
+ app.innerHTML=`<div class="box"><div class="mut">ראונד ${D.r+1}/${ROUNDS} · ${D.wins}-${D.losses} מול ${D.opp}</div><div class="timer"><i></i></div><p class="sc">${sc[0]}</p></div>
+ <div class="mut">${D.chosen?'בחרת — ממתין ליריב...':'בחר קלף'}</div><div class="grid">${D.roster.map(id=>cardHTML(BY[id],{cls:D.used.includes(id)?'used':D.chosen===id?'sel':''})).join('')}</div>`;
+ app.querySelectorAll('.card').forEach(el=>el.onclick=()=>choose(el.dataset.id))}
+function choose(id){if(!D||D.chosen||D.used.includes(id)||D.showing)return;D.chosen=id;D.used.push(id);
+ (D.picks[D.r]=D.picks[D.r]||{}).me=id;send({t:'pick',r:D.r,id});drawRound();hostResolve(D.r)}
+function score(c,i){const sc=SCEN[i],w=sc[1];return Object.keys(w).reduce((s,k)=>s+w[k]*val(c,k),0)+(Math.random()*2-1)*DICE[sc[2]]}
+function hostResolve(r){if(!D||!D.host||D.done&&D.done[r])return;const p=D.picks[r];if(!p||!p.me||!p.opp)return;
+ (D.done=D.done||{})[r]=1;const i=D.sc[r],hs=score(BY[p.me],i),gs=score(BY[p.opp],i);
+ const m={t:'res',r,h:p.me,g:p.opp,w:Math.abs(hs-gs)<.01?'t':hs>gs?'h':'g'};send(m);showRes(m)}
+function hostForce(r){const p=D.picks[r]||(D.picks[r]={});if(!p.opp){const av=D.oppRoster.filter(i=>!D.oppUsed.includes(i));p.opp=av[Math.random()*av.length|0];D.oppUsed.push(p.opp)}
+ if(!p.me){const av=D.roster.filter(i=>!D.used.includes(i));p.me=av[Math.random()*av.length|0];D.used.push(p.me)}hostResolve(r)}
+async function showRes(m){if(!D||D.shown&&D.shown[m.r])return;(D.shown=D.shown||{})[m.r]=1;D.showing=true;clearInterval(tmr);
+ const mine=D.host?m.h:m.g,theirs=D.host?m.g:m.h,win=m.w==='t'?'t':(m.w==='h')===D.host?'me':'opp';
+ if(win==='me')D.wins++;else if(win==='opp')D.losses++;
+ app.innerHTML=`<h2>ראונד ${m.r+1}</h2><div class="vs">${cardHTML(BY[mine],{cls:win==='me'?'pop':''})}<b>VS</b>${cardHTML(BY[theirs],{cls:win==='opp'?'pop':''})}</div><div class="big pop" style="text-align:center;margin-top:16px">${win==='t'?'תיקו!':win==='me'?'ניצחת בראונד! 🔥':D.opp+' לקח את הראונד'}</div>`;
+ await sleep(3200);if(!D)return;
+ if(m.r+1<ROUNDS)beginRound(m.r+1);else finish()}
+function finish(){const w=D.wins,l=D.losses,d=w>l?WIN:w<l?LOSS:0;
+ S.trophies=Math.max(0,S.trophies+d);save();head();
+ app.innerHTML=`<div class="box" style="text-align:center"><div class="big pop">${w>l?'ניצחון! 🏆':w<l?'הפסד':'תיקו'}</div><p>${w}-${l} · ${d>0?'+':''}${d} גביעי אפטר</p><button class="btn" onclick="endDuel();go('duel')">חזרה</button></div>`;
+ D.stage='end';if(ch&&sb)sb.removeChannel(ch);ch=null}
+
+/* ============ התחלה ============ */
+load();go('duel');
+</script>
 </body>
 </html>
